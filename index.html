@@ -233,7 +233,7 @@
             <input type="hidden" id="empId">
             <div class="grid grid-cols-2 gap-2">
               <input type="text" id="empUsername" required placeholder="Username" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
-              <input type="text" id="empPassword" required placeholder="Password" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
+              <input type="text" id="empPassword" placeholder="Password (wajib untuk user baru)" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
             </div>
             <input type="text" id="empNama" required placeholder="Nama Lengkap" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
             <div class="grid grid-cols-2 gap-2">
@@ -940,7 +940,7 @@
       if(!u) return;
       document.getElementById('empId').value=u.id;
       document.getElementById('empUsername').value=u.username;
-      document.getElementById('empPassword').value=u.password;
+      document.getElementById('empPassword').value='';
       document.getElementById('empNama').value=u.nama;
       document.getElementById('empJabatan').value=u.jabatan;
       document.getElementById('empRole').value=u.role;
