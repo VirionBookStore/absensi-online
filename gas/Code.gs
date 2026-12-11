@@ -330,7 +330,7 @@ function saveKaryawan(karyawanData, userRole, actor) {
         if(actor && actor.role==="admin" && String(data[i][5])!==String(actor.cabangId)) return {success:false,message:"Admin hanya dapat mengelola karyawan di cabangnya."};
         if(karyawanData.password) sheet.getRange(i+1,3).setValue(karyawanData.password);
         sheet.getRange(i + 1, 2).setValue(karyawanData.username);
-        sheet.getRange(i + 1, 4, 1, 5).setValues([[karyawanData.nama,karyawanData.jabatan,karyawanData.cabangId || 'CAB-001',karyawanData.role,"Aktif"]]);
+        sheet.getRange(i + 1, 4, 1, 5).setValues([[karyawanData.nama,karyawanData.jabatan,karyawanData.cabangId || data[i][5],karyawanData.role,"Aktif"]]);
         if(actor && actor.role==="owner" && sheet.getLastColumn()>=9) sheet.getRange(i+1,9).setValue(karyawanData.photoRequired?"YA":"TIDAK");
         return { success: true, message: "Data Karyawan berhasil diperbarui!" };
       }
@@ -339,7 +339,7 @@ function saveKaryawan(karyawanData, userRole, actor) {
     if(!karyawanData.password) return {success:false,message:"Password wajib diisi untuk karyawan baru."};
     if(actor && actor.role==="admin" && String(karyawanData.cabangId || actor.cabangId)!==String(actor.cabangId)) return {success:false,message:"Admin hanya dapat menambahkan karyawan ke cabangnya."};
     var newId = "EMP-" + (new Date().getTime().toString().substr(-5));
-    sheet.appendRow([newId, karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif", (actor && actor.role==="owner" && karyawanData.photoRequired)?"YA":"TIDAK"]);
+    sheet.appendRow([newId, karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || (actor && actor.role==='admin' ? actor.cabangId : 'CAB-001'), karyawanData.role, "Aktif", (actor && actor.role==="owner" && karyawanData.photoRequired)?"YA":"TIDAK"]);
     return { success: true, message: "Karyawan baru berhasil ditambahkan!" };
   }
 }
