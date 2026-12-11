@@ -328,12 +328,13 @@ function saveKaryawan(karyawanData, userRole) {
         var existingRole = String(data[i][6]).toLowerCase();
         if (userRole === "admin" && existingRole === "owner") return { success: false, message: "Akses Ditolak: Admin tidak bisa mengedit akun Owner!" };
         sheet.getRange(i + 1, 2, 1, 7).setValues([[karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif"]]);
+        if(actor && actor.role==="owner" && sheet.getLastColumn()>=9) sheet.getRange(i+1,9).setValue(karyawanData.photoRequired?"YA":"TIDAK");
         return { success: true, message: "Data Karyawan berhasil diperbarui!" };
       }
     }
   } else {
     var newId = "EMP-" + (new Date().getTime().toString().substr(-5));
-    sheet.appendRow([newId, karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif"]);
+    sheet.appendRow([newId, karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif", (actor && actor.role==="owner" && karyawanData.photoRequired)?"YA":"TIDAK"]);
     return { success: true, message: "Karyawan baru berhasil ditambahkan!" };
   }
 }
