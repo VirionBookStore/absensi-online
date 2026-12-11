@@ -180,7 +180,7 @@ function submitAbsensi(payload, actor) {
   var salesCashVal = payload.tipe === 'PULANG' ? (payload.pendapatanSalesCash || 0) : 0;
   var driveFileId = payload.photoData ? saveAttendancePhoto_(payload.photoData,actor,payload.tipe,now) : "";
   sheetAbsensi.appendRow([absensiId,dateStr,timeStr,payload.userId,payload.userName,payload.tipe,cabangData.id,cabangData.nama,salesCashVal,Math.round(distanceMeter),Math.round(payload.accuracy||0),isFakeGps?"YA":"TIDAK",statusAbsen,payload.lat,payload.lng,linkMaps,"",driveFileId,"","","",""]);
-  var checkoutMessage=payload.tipe==="PULANG"?getSettingValue_("CHECKOUT_MESSAGE","Terima kasih, hati-hati di perjalanan!"):"";
+  var checkoutMessage=(payload.tipe==="PULANG" && statusAbsen==="HADIR")?getSettingValue_("CHECKOUT_MESSAGE","Terima kasih, hati-hati di perjalanan!"):"";
   return {success:true,message:isFakeGps?"Lokasi palsu terdeteksi! Dicatat sebagai ALFA.":(statusAbsen==="HADIR"?"Absen "+payload.tipe+" Berhasil!":"Lokasi diluar radius toko ("+Math.round(distanceMeter)+"m). Dicatat sebagai ALFA."),status:statusAbsen,jarak:Math.round(distanceMeter),checkoutMessage:checkoutMessage};
 }
 
