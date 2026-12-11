@@ -755,6 +755,10 @@
           todayAbsenStatus[tipe.toLowerCase()] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
         }
         updateMainButtonUI();
+      }).withFailureHandler(err => {
+        btn.disabled=false;
+        updateMainButtonUI();
+        showAlert('Absensi gagal dikirim: '+(err && err.message ? err.message : 'Periksa koneksi.'),'danger');
       }).submitAbsensi(payload);
     }
 
