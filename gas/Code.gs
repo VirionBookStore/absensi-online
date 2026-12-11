@@ -251,7 +251,8 @@ function getDashboardStats(req) {
   return { totalKaryawan: totalKaryawan, hadirHariIni: totalHadir, alfaHariIni: totalAlfa, fakeDetectedHariIni: totalFake };
 }
 
-function getAbsensiHistory(req) {\n  var schema=ensureAttendanceSchema_();
+function getAbsensiHistory(req) {
+  var schema=ensureAttendanceSchema_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Absensi");
   if (!sheet) return [];
