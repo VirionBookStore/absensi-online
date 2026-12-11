@@ -3,7 +3,9 @@ package com.virion.absensi;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.webkit.*;
@@ -28,21 +30,36 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setDatabaseEnabled(true);
+        // Wajib agar video live kamera (getUserMedia) langsung jalan tanpa diblokir autoplay
+        s.setMediaPlaybackRequiresUserGesture(false);
         
-        // PERBAIKAN: Mengizinkan Mixed Content jika ada
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+        // Mengizinkan Mixed Content jika ada
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
 
-        // PERBAIKAN UTAMA: Mengizinkan Third-Party Cookies untuk Google Apps Script di dalam iframe
+        // Mengizinkan Third-Party Cookies untuk Google Apps Script
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             cookieManager.setAcceptThirdPartyCookies(w, true);
         }
         
         w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
+            // PERBAIKAN UTAMA KAMERA: Izinkan permintaan kamera/mikrofon dari getUserMedia()
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            request.grant(request.getResources());
+                        }
+                    }
+                });
+            }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback c) {
                 c.invoke(o, true, false);
@@ -61,12 +78,16 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (android.os.Build.VERSION.SDK_INT >= 23) {
-            requestPermissions(new String[]{
-                Manifest.permission.CAMERA,
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            }, 10);
+        // Minta izin Kamera & GPS ke sistem Android saat aplikasi dibuka
+        if (Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                }, 10);
+            }
         }
 
         // Pastikan URL mengarah ke link GitHub Pages absensi Anda
@@ -100,8 +121,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     doubleBackToExitPressedOnce = false;
                 }
-            }, 2000); // Jeda waktu 2 detik
+            }, 2000);
         }
     }
 }
-
