@@ -93,7 +93,9 @@ function loginUser(username, password) {
       var dbStatus = String(data[i][7] || 'Aktif').trim();
       if (dbUser === inputUser && dbPass === inputPass) {
         if (dbStatus.toLowerCase() !== "aktif") return { success: false, message: "Akun Anda saat ini tidak aktif." };
-        return { success: true, user: { id: String(data[i][0]), username: String(data[i][1]), nama: String(data[i][3]), jabatan: String(data[i][4]), cabangId: String(data[i][5]), role: String(data[i][6]).toLowerCase() } };
+        var token=Utilities.getUuid().replace(/-/g,"")+Utilities.getUuid().replace(/-/g,"");
+        CacheService.getScriptCache().put("ABS_SESSION_"+token,JSON.stringify({userId:String(data[i][0])}),21600);
+        return { success: true, user: { id: String(data[i][0]), username: String(data[i][1]), nama: String(data[i][3]), jabatan: String(data[i][4]), cabangId: String(data[i][5]), role: String(data[i][6]).toLowerCase(), sessionToken:token } };
       }
     }
     return { success: false, message: "Username atau Password salah!" };
@@ -134,11 +136,14 @@ function getCabangList() {
   return list;
 }
 
-function submitAbsensi(payload) {
+function submitAbsensi(payload, actor) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheetAbsensi = ss.getSheetByName("Absensi");
   var sheetCabang = ss.getSheetByName("Cabang_Toko");
   if (!sheetAbsensi || !sheetCabang) { initDatabase(); sheetAbsensi = ss.getSheetByName("Absensi"); sheetCabang = ss.getSheetByName("Cabang_Toko"); }
+  var schema=ensureAttendanceSchema_(), kar=ss.getSheetByName("Karyawan"), karRows=kar.getDataRange().getValues(), photoRequired=false;
+  for(var ki=1;ki<karRows.length;ki++) if(String(karRows[ki][0])===String(actor.id)) photoRequired=String(karRows[ki][8]||"TIDAK").toUpperCase()==="YA";
+  if(photoRequired && !payload.photoData) return {success:false,status:"REJECTED",message:"Foto wajib diambil sebelum mengirim absensi."};
   var now = new Date();
   var dateStr = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd");
   var timeStr = Utilities.formatDate(now, Session.getScriptTimeZone(), "HH:mm:ss");
@@ -173,8 +178,10 @@ function submitAbsensi(payload) {
   var absensiId = "ABS-" + now.getTime();
   var linkMaps = "https://www.google.com/maps?q=" + payload.lat + "," + payload.lng;
   var salesCashVal = payload.tipe === 'PULANG' ? (payload.pendapatanSalesCash || 0) : 0;
-  sheetAbsensi.appendRow([absensiId, dateStr, timeStr, payload.userId, payload.userName, payload.tipe, cabangData.id, cabangData.nama, salesCashVal, Math.round(distanceMeter), Math.round(payload.accuracy || 0), isFakeGps ? "YA" : "TIDAK", statusAbsen, payload.lat, payload.lng, linkMaps]);
-  return { success: true, message: isFakeGps ? "Lokasi palsu terdeteksi! Dicatat sebagai ALFA." : (statusAbsen === "HADIR" ? "Absen " + payload.tipe + " Berhasil!" : "Lokasi diluar radius toko (" + Math.round(distanceMeter) + "m). Dicatat sebagai ALFA."), status: statusAbsen, jarak: Math.round(distanceMeter) };
+  var driveFileId = payload.photoData ? saveAttendancePhoto_(payload.photoData,actor,payload.tipe,now) : "";
+  sheetAbsensi.appendRow([absensiId,dateStr,timeStr,payload.userId,payload.userName,payload.tipe,cabangData.id,cabangData.nama,salesCashVal,Math.round(distanceMeter),Math.round(payload.accuracy||0),isFakeGps?"YA":"TIDAK",statusAbsen,payload.lat,payload.lng,linkMaps,"",driveFileId,"","","",""]);
+  var checkoutMessage=payload.tipe==="PULANG"?getSettingValue_("CHECKOUT_MESSAGE","Terima kasih, hati-hati di perjalanan!"):"";
+  return {success:true,message:isFakeGps?"Lokasi palsu terdeteksi! Dicatat sebagai ALFA.":(statusAbsen==="HADIR"?"Absen "+payload.tipe+" Berhasil!":"Lokasi diluar radius toko ("+Math.round(distanceMeter)+"m). Dicatat sebagai ALFA."),status:statusAbsen,jarak:Math.round(distanceMeter),checkoutMessage:checkoutMessage};
 }
 
 function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
@@ -244,7 +251,7 @@ function getDashboardStats(req) {
   return { totalKaryawan: totalKaryawan, hadirHariIni: totalHadir, alfaHariIni: totalAlfa, fakeDetectedHariIni: totalFake };
 }
 
-function getAbsensiHistory(req) {
+function getAbsensiHistory(req) {\n  var schema=ensureAttendanceSchema_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Absensi");
   if (!sheet) return [];
@@ -264,7 +271,10 @@ function getAbsensiHistory(req) {
       tanggal: row[1] instanceof Date ? Utilities.formatDate(row[1], Session.getScriptTimeZone(), "yyyy-MM-dd") : String(row[1]),
       jam: row[2] instanceof Date ? Utilities.formatDate(row[2], Session.getScriptTimeZone(), "HH:mm:ss") : String(row[2]).substring(0, 5),
       userId: rowUserId, namaKaryawan: row[4], tipe: row[5], cabangNama: row[7],
-      pendapatanSalesCash: row[8] || 0, jarak: row[9], akurasi: row[10], status: row[12], linkMaps: row[15]
+      pendapatanSalesCash: row[8] || 0, jarak: row[9], akurasi: row[10], status: row[12], linkMaps: row[15],
+      absensiId: row[0], catatan: row[headerCol_(schema.headers,"Catatan")-1] || "",
+      alasanStatus: row[headerCol_(schema.headers,"Alasan_Status")-1] || "",
+      hasPhoto: !!row[headerCol_(schema.headers,"Drive_File_ID")-1]
     });
   }
   return result;
@@ -309,6 +319,7 @@ function saveKaryawan(karyawanData, userRole) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Karyawan");
   if (!sheet) { initDatabase(); sheet = ss.getSheetByName("Karyawan"); }
+  if (sheet.getLastColumn() < 9) sheet.getRange(1,9).setValue("Foto_Wajib");
   if (userRole === "admin" && String(karyawanData.role).toLowerCase() === "owner") return { success: false, message: "Akses Ditolak: Admin tidak bisa membuat akun Owner!" };
   if (karyawanData.id) {
     var data = sheet.getDataRange().getValues();
