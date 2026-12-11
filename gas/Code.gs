@@ -310,12 +310,12 @@ function getKaryawanAll(req) {
   for (var i = 1; i < data.length; i++) {
     var karCabangId = String(data[i][5]);
     if (role === "admin" && karCabangId !== String(cabangIdReq)) continue;
-    list.push({ id: data[i][0], username: data[i][1], password: data[i][2], nama: data[i][3], jabatan: data[i][4], cabangId: data[i][5], role: data[i][6], status: data[i][7] });
+    list.push({ id: data[i][0], username: data[i][1], password: data[i][2], nama: data[i][3], jabatan: data[i][4], cabangId: data[i][5], role: data[i][6], status: data[i][7], photoRequired: String(data[i][8]||"TIDAK").toUpperCase()==="YA" });
   }
   return list;
 }
 
-function saveKaryawan(karyawanData, userRole) {
+function saveKaryawan(karyawanData, userRole, actor) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Karyawan");
   if (!sheet) { initDatabase(); sheet = ss.getSheetByName("Karyawan"); }
