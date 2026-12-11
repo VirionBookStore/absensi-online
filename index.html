@@ -142,11 +142,9 @@
         </div>
 
         <div class="px-2 pt-1 space-y-2">
-          <input id="attendancePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAttendancePhotoSelect(event)">
-          <button type="button" id="btnTakeAttendancePhoto" onclick="document.getElementById('attendancePhotoInput').click()" class="touch-btn w-full bg-white text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs shadow-sm">
-            <i class="fa-solid fa-camera mr-2"></i><span id="btnPhotoText">Ambil Foto Absensi</span> <span id="photoRequiredLabel" class="text-rose-500"></span>
-          </button>
-          <div id="attendancePhotoPreview" class="hidden text-center text-[10px] text-emerald-600 font-bold"><i class="fa-solid fa-check-circle mr-1"></i>Foto siap dikirim</div>
+          <div id="photoPolicyInfo" class="text-center text-[11px] font-bold text-slate-500">
+            <i class="fa-solid fa-camera text-brand-500 mr-1"></i><span id="photoRequiredLabel">Kamera otomatis aktif saat absen</span>
+          </div>
           <button id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
             <i class="fa-solid fa-fingerprint text-xl"></i>
             <span id="btnMainAbsenText" class="tracking-wide text-base">CHECK-IN</span>
@@ -229,7 +227,7 @@
           <h3 class="font-extrabold text-sm text-slate-800">Pengaturan Absensi (Owner)</h3>
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
             <input id="requirePhotoPulangInput" type="checkbox" class="accent-brand-600 w-4 h-4">
-            <span>Wajib ambil foto saat absen PULANG (Semua Karyawan)</span>
+            <span>Wajib ambil foto langsung saat absen PULANG (Semua Karyawan)</span>
           </label>
           <label class="block text-[10px] font-bold text-slate-500">Pesan setelah karyawan berhasil absen pulang</label>
           <textarea id="checkoutMessageInput" rows="3" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs" placeholder="Terima kasih, hati-hati di perjalanan!"></textarea>
@@ -276,6 +274,35 @@
         <button id="btmNavUser" onclick="switchMainTab('user')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-users-gear text-xl mb-1"></i><span class="text-[9px] font-bold">User</span></button>
       </div>
     </nav>
+  </div>
+
+  <!-- Modal Kamera Langsung (Anti Galeri & Anti Curang Waktu) -->
+  <div id="modalLiveCamera" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 border border-slate-100">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="liveCameraTitle" class="font-extrabold text-sm text-slate-800">Ambil Foto Langsung</h3>
+          <p class="text-[10px] text-slate-500">Foto langsung otomatis dikirim saat dijepret</p>
+        </div>
+        <button type="button" onclick="switchCameraFacing()" class="touch-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-bold">
+          <i class="fa-solid fa-camera-rotate mr-1"></i>Putar
+        </button>
+      </div>
+
+      <div class="relative w-full aspect-[3/4] bg-black rounded-2xl overflow-hidden flex items-center justify-center">
+        <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div id="liveCameraOverlayInfo" class="absolute bottom-2 left-2 right-2 bg-black/60 text-white text-[10px] px-2.5 py-1.5 rounded-lg font-mono leading-tight">
+          Memuat kamera...
+        </div>
+      </div>
+
+      <div class="flex space-x-2 pt-1">
+        <button type="button" onclick="closeLiveCamera()" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200">Batal</button>
+        <button type="button" id="btnCaptureAndSend" onclick="captureLivePhotoAndSubmit()" class="touch-btn flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg">
+          <i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Ganti Logo Aplikasi -->
@@ -325,7 +352,7 @@
       <div id="modalSalesCashError" class="hidden text-xs text-rose-500 bg-rose-50 p-2.5 rounded-xl border border-rose-200 text-center font-bold">Isi nominal dengan benar!</div>
       <div class="flex space-x-3 pt-2">
         <button onclick="document.getElementById('modalSalesCash').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-200">Batal</button>
-        <button onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Check-Out</button>
+        <button onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Lanjut Check-Out</button>
       </div>
     </div>
   </div>
@@ -403,10 +430,17 @@
     };
 
     let currentUser = null, listCabang = [], selectedCabang = null, listKaryawan = [], jadwalDataStore = [], scheduleOffsetDays = 0, allLogsData = [];
-    let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" }, selectedAttendancePhoto = "";
+    let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
     let todayAbsenStatus = { masuk: null, pulang: null }; 
     let currentMainAction = 'MASUK'; 
     let tempLogoValue = "";
+
+    // State Live Camera
+    let liveStream = null;
+    let cameraFacingMode = 'user'; // 'user' (depan) atau 'environment' (belakang)
+    let pendingAbsenTipe = 'MASUK';
+    let pendingAbsenSalesCash = 0;
+    let cameraOverlayTimer = null;
     
     let map = null, userMarker = null, branchCircle = null, currentLat = null, currentLng = null, currentAccuracy = null, isFakeGpsDetected = false, currentDistance = 999999;
     let clockInterval;
@@ -493,6 +527,7 @@
     }
 
     function logout() { 
+      closeLiveCamera();
       localStorage.removeItem('absensi_session');
       currentUser = null;
       todayAbsenStatus = { masuk: null, pulang: null }; 
@@ -551,7 +586,7 @@
     function updateMainButtonUI() {
       const btn = document.getElementById('btnMainAbsen');
       const statusLabel = document.getElementById('statusSelesaiLabel');
-      const photoBtn = document.getElementById('btnTakeAttendancePhoto');
+      const policyInfo = document.getElementById('photoPolicyInfo');
       statusLabel.classList.add('hidden');
       
       if (!todayAbsenStatus.masuk) {
@@ -559,14 +594,14 @@
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-fingerprint text-xl"></i><span class="tracking-wide text-base">CHECK-IN</span>`;
-          if (photoBtn) photoBtn.classList.remove('hidden');
+          if (policyInfo) policyInfo.classList.remove('hidden');
       } 
       else if (todayAbsenStatus.masuk && !todayAbsenStatus.pulang) {
           currentMainAction = 'PULANG';
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-amber-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-right-from-bracket text-xl"></i><span class="tracking-wide text-base">CHECK-OUT</span>`;
-          if (photoBtn) photoBtn.classList.remove('hidden');
+          if (policyInfo) policyInfo.classList.remove('hidden');
       }
       else {
           currentMainAction = 'SELESAI';
@@ -575,7 +610,7 @@
           btn.innerHTML = `<i class="fa-solid fa-lock text-xl"></i><span class="tracking-wide text-base">SUDAH ABSEN</span>`;
           statusLabel.innerHTML = `<i class="fa-solid fa-check-double text-brand-500"></i> <span class="text-brand-800">Selesai (${todayAbsenStatus.masuk} - ${todayAbsenStatus.pulang})</span>`;
           statusLabel.classList.remove('hidden');
-          if (photoBtn) photoBtn.classList.add('hidden');
+          if (policyInfo) policyInfo.classList.add('hidden');
       }
       updatePhotoRequirementLabel();
     }
@@ -584,30 +619,149 @@
       const isPulang = (currentMainAction === 'PULANG');
       const wajib = attendanceSettings.photoRequired || (isPulang && attendanceSettings.requirePhotoPulang);
       const lbl = document.getElementById('photoRequiredLabel');
-      const btnText = document.getElementById('btnPhotoText');
-      if (btnText) btnText.innerText = isPulang ? 'Ambil Foto Pulang' : 'Ambil Foto Absensi';
-      if (lbl) lbl.innerText = wajib ? '(WAJIB)' : '(opsional)';
+      if (lbl) {
+        lbl.innerHTML = wajib
+          ? '<span class="text-rose-600">Wajib foto langsung saat menekan tombol absen</span>'
+          : 'Kamera langsung tersedia saat absen';
+      }
     }
 
     function handleMainAbsenAction() {
-        if(currentMainAction === 'MASUK') {
-            prosesSubmitAbsensi('MASUK');
-        } else if (currentMainAction === 'PULANG') {
-            const wajibFoto = attendanceSettings.photoRequired || attendanceSettings.requirePhotoPulang;
-            if (wajibFoto && !selectedAttendancePhoto) {
-              return showAlert('Foto wajib diambil sebelum absen PULANG.', 'warning');
-            }
-            document.getElementById('modalSalesCashError').classList.add('hidden');
-            document.getElementById('inputSalesCash').value = '';
-            document.getElementById('modalSalesCash').classList.remove('hidden');
+      if (!selectedCabang || currentLat === null) return showAlert('Harap tunggu GPS selesai memuat!', 'warning');
+      if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
+
+      if (currentMainAction === 'MASUK') {
+        const wajibFoto = attendanceSettings.photoRequired;
+        if (wajibFoto) {
+          openLiveCameraForAbsen('MASUK', 0);
+        } else {
+          prosesSubmitAbsensi('MASUK', 0, '', 0);
         }
+      } else if (currentMainAction === 'PULANG') {
+        document.getElementById('modalSalesCashError').classList.add('hidden');
+        document.getElementById('inputSalesCash').value = '';
+        document.getElementById('modalSalesCash').classList.remove('hidden');
+      }
     }
 
     function konfirmasiAbsenPulangWithSales() {
       const val = document.getElementById('inputSalesCash').value;
       if (val === '' || isNaN(val) || val < 0) return document.getElementById('modalSalesCashError').classList.remove('hidden');
-      document.getElementById('modalSalesCash').classList.add('hidden'); 
-      prosesSubmitAbsensi('PULANG', Number(val));
+      document.getElementById('modalSalesCash').classList.add('hidden');
+
+      const salesVal = Number(val);
+      const wajibFoto = attendanceSettings.photoRequired || attendanceSettings.requirePhotoPulang;
+      if (wajibFoto) {
+        openLiveCameraForAbsen('PULANG', salesVal);
+      } else {
+        prosesSubmitAbsensi('PULANG', salesVal, '', 0);
+      }
+    }
+
+    // --- LIVE CAMERA IN-APP (ANTI GALERI & ANTI FOTO LAMA) ---
+    function openLiveCameraForAbsen(tipe, salesCash) {
+      pendingAbsenTipe = tipe;
+      pendingAbsenSalesCash = salesCash;
+      document.getElementById('liveCameraTitle').innerText = 'Foto Langsung Absen ' + tipe;
+      document.getElementById('modalLiveCamera').classList.remove('hidden');
+      startLiveCameraStream();
+    }
+
+    function startLiveCameraStream() {
+      stopLiveCameraStream();
+      const video = document.getElementById('liveCameraVideo');
+      const overlay = document.getElementById('liveCameraOverlayInfo');
+      overlay.innerText = 'Menghubungkan ke kamera...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        overlay.innerText = 'Browser/APK tidak mendukung akses kamera langsung.';
+        showAlert('Izin kamera tidak tersedia di perangkat ini.', 'danger');
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: cameraFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      })
+      .then(stream => {
+        liveStream = stream;
+        video.srcObject = stream;
+        if (cameraOverlayTimer) clearInterval(cameraOverlayTimer);
+        cameraOverlayTimer = setInterval(() => {
+          const now = new Date();
+          const tStr = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+          overlay.innerText = `${currentUser.nama} • ${pendingAbsenTipe}\n${tStr} (${currentDistance}m)`;
+        }, 500);
+      })
+      .catch(err => {
+        console.error('Camera error:', err);
+        overlay.innerText = 'Gagal membuka kamera. Pastikan izin kamera diaktifkan.';
+        showAlert('Akses kamera ditolak! Izinkan akses kamera pada aplikasi.', 'danger');
+      });
+    }
+
+    function switchCameraFacing() {
+      cameraFacingMode = (cameraFacingMode === 'user') ? 'environment' : 'user';
+      startLiveCameraStream();
+    }
+
+    function stopLiveCameraStream() {
+      if (cameraOverlayTimer) { clearInterval(cameraOverlayTimer); cameraOverlayTimer = null; }
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => t.stop());
+        liveStream = null;
+      }
+      const video = document.getElementById('liveCameraVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function closeLiveCamera() {
+      stopLiveCameraStream();
+      document.getElementById('modalLiveCamera').classList.add('hidden');
+    }
+
+    function captureLivePhotoAndSubmit() {
+      const video = document.getElementById('liveCameraVideo');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        return showAlert('Kamera belum siap. Tunggu 1 detik lalu coba lagi.', 'warning');
+      }
+
+      const btnCapture = document.getElementById('btnCaptureAndSend');
+      btnCapture.disabled = true;
+      btnCapture.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memproses...';
+
+      // Kompresi ukuran kecil (maks 640px, JPEG 0.55) + Stempel waktu permanen
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // Cetak watermark waktu & lokasi agar tidak bisa dimanipulasi
+      const now = new Date();
+      const capturedTimestamp = now.getTime();
+      const stampTime = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+      const stampLine1 = `${currentUser.nama} (${pendingAbsenTipe}) - ${selectedCabang ? selectedCabang.nama : ''}`;
+      const stampLine2 = `${stampTime} | GPS: ${currentLat ? currentLat.toFixed(5) : 0}, ${currentLng ? currentLng.toFixed(5) : 0} (${currentDistance}m)`;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(stampLine1, 8, canvas.height - 25);
+      ctx.font = '10px monospace';
+      ctx.fillText(stampLine2, 8, canvas.height - 10);
+
+      const photoBase64 = canvas.toDataURL('image/jpeg', 0.55);
+
+      closeLiveCamera();
+      btnCapture.disabled = false;
+      btnCapture.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen';
+
+      // Langsung kirim absensi detik itu juga
+      prosesSubmitAbsensi(pendingAbsenTipe, pendingAbsenSalesCash, photoBase64, capturedTimestamp);
     }
 
     function initPortalGPS() { initLeafletMap(); loadCabangList(); refreshGPSLocation(); fetchTodayStatus(); }
@@ -637,34 +791,6 @@
           updatePhotoRequirementLabel();
         }
       }).saveAttendanceSettings({ checkoutMessage: message, requirePhotoPulang: requirePhotoPulang });
-    }
-
-    function handleAttendancePhotoSelect(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type || !file.type.startsWith('image/')) return showAlert('File harus berupa gambar.', 'warning');
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          // Kompresi ukuran kecil: maks 640px, kualitas JPEG 0.55 (~45 KB)
-          const maxDim = 640;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          selectedAttendancePhoto = canvas.toDataURL('image/jpeg', 0.55);
-          document.getElementById('attendancePhotoPreview').classList.remove('hidden');
-          showAlert('Foto terkompres & siap dikirim.', 'success');
-        };
-        img.onerror = () => showAlert('Foto tidak dapat dibaca. Silakan ambil ulang.', 'danger');
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
     }
 
     function viewAttendancePhoto(absensiId) {
@@ -781,13 +907,17 @@
       }
     }
 
-    function prosesSubmitAbsensi(tipe, salesCash = 0) {
+    function prosesSubmitAbsensi(tipe, salesCash = 0, photoData = '', photoCapturedAt = 0) {
       if (!selectedCabang || currentLat === null) return showAlert('Harap tunggu GPS selesai memuat!', 'warning');
       if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
 
       const wajibFoto = attendanceSettings.photoRequired || (tipe === 'PULANG' && attendanceSettings.requirePhotoPulang);
-      if (wajibFoto && !selectedAttendancePhoto) {
-        return showAlert(tipe === 'PULANG' ? 'Foto wajib diambil sebelum absen PULANG.' : 'Foto wajib diambil sebelum mengirim absensi.', 'warning');
+      if (wajibFoto && !photoData) {
+        return showAlert(tipe === 'PULANG' ? 'Foto wajib diambil langsung saat absen PULANG.' : 'Foto wajib diambil langsung saat mengirim absensi.', 'warning');
+      }
+
+      if (photoData && (!photoCapturedAt || (Date.now() - photoCapturedAt) > 60000)) {
+        return showAlert('Foto sudah kadaluarsa (>60 detik). Silakan jepret ulang.', 'warning');
       }
 
       const payload = {
@@ -800,18 +930,17 @@
         accuracy: currentAccuracy,
         isFakeDetected: isFakeGpsDetected,
         pendapatanSalesCash: salesCash,
-        photoData: selectedAttendancePhoto
+        photoData: photoData,
+        photoCapturedAt: photoCapturedAt
       };
       const btn = document.getElementById('btnMainAbsen');
       btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xl"></i><span class="tracking-wide text-base">MENGIRIM...</span>';
 
       google.script.run.withSuccessHandler(res => {
-        if (!res) { btn.disabled = false; return showAlert('Tidak ada respons dari server.', 'danger'); }
+        if (!res) { btn.disabled = false; updateMainButtonUI(); return showAlert('Tidak ada respons dari server.', 'danger'); }
         showAlert(res.checkoutMessage ? (res.message + ' ' + res.checkoutMessage) : res.message, res.status === 'HADIR' ? 'success' : (res.status === 'REJECTED' ? 'warning' : 'danger'));
         if (res.status === 'HADIR' || String(res.status || '').includes('ALFA')) {
-          selectedAttendancePhoto = '';
-          document.getElementById('attendancePhotoInput').value = '';
-          document.getElementById('attendancePhotoPreview').classList.add('hidden');
           todayAbsenStatus[tipe.toLowerCase()] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
         }
         updateMainButtonUI();
@@ -921,6 +1050,9 @@
           }
           
           applyLogFilter();
+        })
+        .withFailureHandler(err => {
+          tb.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-rose-500 text-xs">Gagal memuat riwayat: ' + (err.message || err) + '</td></tr>';
         })
         .getAbsensiHistory(payload);
     }
