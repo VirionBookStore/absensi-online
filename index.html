@@ -935,8 +935,22 @@
       }).getKaryawanAll(reqPayload);
     }
     
-    function editKaryawanForm(id) { const u = listKaryawan.find(x => x.id === id); if(u) { document.getElementById('empId').value = u.id; document.getElementById('empUsername').value = u.username; document.getElementById('empPassword').value = u.password; document.getElementById('empNama').value = u.nama; document.getElementById('empJabatan').value = u.jabatan; document.getElementById('empRole').value = u.role; } }
-    function handleSaveKaryawan(e) { e.preventDefault(); const p = { id: document.getElementById('empId').value, username: document.getElementById('empUsername').value, password: document.getElementById('empPassword').value, nama: document.getElementById('empNama').value, jabatan: document.getElementById('empJabatan').value, role: document.getElementById('empRole').value }; google.script.run.withSuccessHandler(r => { if(r.success){showAlert(r.message, 'success'); document.getElementById('formKaryawan').reset(); loadAdminKaryawanList();} else showAlert(r.message,'danger'); }).saveKaryawan(p, currentUser.role); }
+    function editKaryawanForm(id) {
+      const u=listKaryawan.find(x=>x.id===id);
+      if(!u) return;
+      document.getElementById('empId').value=u.id;
+      document.getElementById('empUsername').value=u.username;
+      document.getElementById('empPassword').value=u.password;
+      document.getElementById('empNama').value=u.nama;
+      document.getElementById('empJabatan').value=u.jabatan;
+      document.getElementById('empRole').value=u.role;
+      document.getElementById('empPhotoRequired').checked=!!u.photoRequired;
+    }
+    function handleSaveKaryawan(e) {
+      e.preventDefault();
+      const p={id:document.getElementById('empId').value,username:document.getElementById('empUsername').value,password:document.getElementById('empPassword').value,nama:document.getElementById('empNama').value,jabatan:document.getElementById('empJabatan').value,role:document.getElementById('empRole').value,photoRequired:document.getElementById('empPhotoRequired').checked};
+      google.script.run.withSuccessHandler(r=>{if(r.success){showAlert(r.message,'success');document.getElementById('formKaryawan').reset();loadAdminKaryawanList();}else showAlert(r.message,'danger');}).saveKaryawan(p,currentUser.role);
+    }
 
     function showAlert(msg, type) {
       const box = document.getElementById('alertBox'), icon = document.getElementById('alertIcon');
