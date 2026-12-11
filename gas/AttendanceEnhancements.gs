@@ -54,9 +54,11 @@ function saveAttendanceSettings(payload,actor) {
   requireRole_(actor,["owner"]);
   var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Karyawan");
   if(sh.getLastColumn()<9) sh.getRange(1,9).setValue("Foto_Wajib");
-  var rows=sh.getDataRange().getValues(), found=false;
-  for(var i=1;i<rows.length;i++) if(String(rows[i][0])===String(payload.employeeId)){sh.getRange(i+1,9).setValue(payload.photoRequired?"YA":"TIDAK");found=true;break;}
-  if(!found) return {success:false,message:"Karyawan tidak ditemukan."};
+  if(payload.employeeId) {
+    var rows=sh.getDataRange().getValues(), found=false;
+    for(var i=1;i<rows.length;i++) if(String(rows[i][0])===String(payload.employeeId)){sh.getRange(i+1,9).setValue(payload.photoRequired?"YA":"TIDAK");found=true;break;}
+    if(!found) return {success:false,message:"Karyawan tidak ditemukan."};
+  }
   if(typeof payload.checkoutMessage==="string") setSettingValue_("CHECKOUT_MESSAGE",payload.checkoutMessage.trim());
   return {success:true,message:"Pengaturan absensi berhasil disimpan."};
 }
