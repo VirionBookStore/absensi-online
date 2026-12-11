@@ -97,6 +97,7 @@ function getAttendancePhoto(absensiId) {
 function saveAttendanceNote(payload,actor) {
   var info=ensureAttendanceSchema_(), rows=info.sheet.getDataRange().getValues(), idCol=headerCol_(info.headers,"ID_Absensi"), noteCol=headerCol_(info.headers,"Catatan");
   for(var i=1;i<rows.length;i++) if(String(rows[i][idCol-1])===String(payload.absensiId)){
+    if(actor.role==="admin" && String(rows[i][6])!==String(actor.cabangId)) return {success:false,message:"Admin hanya dapat mengubah catatan absensi cabangnya."};
     info.sheet.getRange(i+1,noteCol).setValue(String(payload.note||"").trim());
     return {success:true,message:"Catatan absensi disimpan."};
   }
