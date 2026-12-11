@@ -794,12 +794,25 @@
     }
 
     function viewAttendancePhoto(absensiId) {
-      google.script.run.withSuccessHandler(r => {
-        if (!r || !r.success) return showAlert((r && r.message) || 'Foto tidak dapat dibuka.', 'warning');
-        const w = window.open();
-        if (w) { w.document.write('<img style="max-width:100%;height:auto" src="data:' + r.mimeType + ';base64,' + r.data + '">'); w.document.close(); }
-        else showAlert('Izinkan pop-up untuk melihat foto.', 'warning');
-      }).getAttendancePhoto(absensiId);
+      showAlert('Memuat foto dari Google Drive...', 'warning');
+      google.script.run
+        .withSuccessHandler(r => {
+          document.getElementById('alertBox').classList.add('hidden');
+          if (!r || !r.success) return showAlert((r && r.message) || 'Foto tidak dapat dibuka.', 'warning');
+          document.getElementById('imgAttendancePreview').src = 'data:' + r.mimeType + ';base64,' + r.data;
+          const driveLink = document.getElementById('linkOpenDrivePhoto');
+          if (r.fileUrl) {
+            driveLink.href = r.fileUrl;
+            driveLink.classList.remove('hidden');
+          } else {
+            driveLink.classList.add('hidden');
+          }
+          document.getElementById('modalViewPhoto').classList.remove('hidden');
+        })
+        .withFailureHandler(err => {
+          showAlert('Gagal memuat foto: ' + (err && err.message ? err.message : 'Error koneksi'), 'danger');
+        })
+        .getAttendancePhoto(absensiId);
     }
 
     function ubahStatusAlfa(absensiId) {
