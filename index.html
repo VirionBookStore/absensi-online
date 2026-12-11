@@ -35,7 +35,9 @@
     #map { height: 220px; width: 100%; border-radius: 1rem; z-index: 1; }
     .touch-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }\n    .pb-safe { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }\n    .bottom-nav-safe { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+    .bottom-nav-safe { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
     
     .clock-circle {
       width: 200px; height: 200px;
@@ -139,7 +141,12 @@
           </div>
         </div>
 
-        <div class="px-2 pt-1">
+        <div class="px-2 pt-1 space-y-2">
+          <input id="attendancePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAttendancePhotoSelect(event)">
+          <button type="button" id="btnTakeAttendancePhoto" onclick="document.getElementById('attendancePhotoInput').click()" class="touch-btn w-full bg-white text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs shadow-sm">
+            <i class="fa-solid fa-camera mr-2"></i><span id="btnPhotoText">Ambil Foto Absensi</span> <span id="photoRequiredLabel" class="text-rose-500"></span>
+          </button>
+          <div id="attendancePhotoPreview" class="hidden text-center text-[10px] text-emerald-600 font-bold"><i class="fa-solid fa-check-circle mr-1"></i>Foto siap dikirim</div>
           <button id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
             <i class="fa-solid fa-fingerprint text-xl"></i>
             <span id="btnMainAbsenText" class="tracking-wide text-base">CHECK-IN</span>
@@ -218,13 +225,23 @@
 
       <!-- Tab User -->
       <div id="contentTabUser" class="hidden space-y-4 pb-6">
+        <div id="ownerAttendanceSettings" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-extrabold text-sm text-slate-800">Pengaturan Absensi (Owner)</h3>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
+            <input id="requirePhotoPulangInput" type="checkbox" class="accent-brand-600 w-4 h-4">
+            <span>Wajib ambil foto saat absen PULANG (Semua Karyawan)</span>
+          </label>
+          <label class="block text-[10px] font-bold text-slate-500">Pesan setelah karyawan berhasil absen pulang</label>
+          <textarea id="checkoutMessageInput" rows="3" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs" placeholder="Terima kasih, hati-hati di perjalanan!"></textarea>
+          <button type="button" onclick="saveCheckoutMessage()" class="touch-btn bg-brand-600 text-white px-4 py-2 rounded-lg text-[11px] font-bold shadow">Simpan Pengaturan</button>
+        </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <h3 class="font-extrabold text-sm text-slate-800 pb-2 border-b border-slate-100">Kelola Karyawan</h3>
           <form id="formKaryawan" onsubmit="handleSaveKaryawan(event)" class="space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <input type="hidden" id="empId">
             <div class="grid grid-cols-2 gap-2">
               <input type="text" id="empUsername" required placeholder="Username" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
-              <input type="text" id="empPassword" required placeholder="Password" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
+              <input type="text" id="empPassword" placeholder="Password (wajib untuk user baru)" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
             </div>
             <input type="text" id="empNama" required placeholder="Nama Lengkap" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-brand-500 outline-none">
             <div class="grid grid-cols-2 gap-2">
@@ -235,6 +252,9 @@
                 <option value="owner" id="optRoleOwner">Owner</option>
               </select>
             </div>
+            <label id="empPhotoRequiredWrap" class="hidden flex items-center gap-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg p-2 cursor-pointer">
+              <input id="empPhotoRequired" type="checkbox" class="accent-brand-600"> Wajib foto saat masuk & pulang (per karyawan)
+            </label>
             <div class="flex space-x-2 pt-1">
               <button type="submit" class="touch-btn flex-1 bg-brand-600 text-white font-bold py-2 rounded-lg text-[11px] shadow">Simpan User</button>
               <button type="button" onclick="document.getElementById('formKaryawan').reset(); document.getElementById('empId').value='';" class="touch-btn bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-[11px] font-bold">Batal</button>
@@ -311,13 +331,11 @@
   </div>
 
   <script>
-    // --- WRAPPER API FETCH KE GAS (PERBAIKAN RACE CONDITION) ---
-    // Pastikan URL di bawah ini diisi dengan URL Web App GAS Anda
+    // --- WRAPPER API FETCH KE GAS ---
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbykr2frCx6ZpmWYh_qzAxHOITCxV4p1obXWxLQbPUGqA8AKECT0OV1U-szGd8J2NC1Q/exec";
 
     const google = {
       script: {
-        // Menggunakan getter agar setiap panggilan membuat instansi/jalur baru (isolasi request)
         get run() {
           return {
             _successHandler: null,
@@ -332,20 +350,27 @@
               return this;
             },
             callBackend: function(action, payload) {
-              // Kunci fungsi callback ke dalam memori lokal request ini
               const onSuccess = this._successHandler;
               const onFailure = this._failureHandler;
               
               fetch(GAS_WEB_APP_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ action: action, payload: payload })
+                body: JSON.stringify({
+                  action: action,
+                  payload: Object.assign({}, payload, (action === "loginUser" || action === "getAppSettings" || !currentUser) ? {} : { sessionToken: currentUser.sessionToken })
+                })
               })
               .then(response => {
                 if (!response.ok) throw new Error("Gagal terhubung ke server");
                 return response.json();
               })
               .then(data => {
+                if (data && data.code === "SESSION_EXPIRED") {
+                  if (onFailure) onFailure(new Error(data.message || "Sesi berakhir."));
+                  if (typeof logout === "function") logout();
+                  return;
+                }
                 if (onSuccess) onSuccess(data);
               })
               .catch(error => {
@@ -354,7 +379,6 @@
               });
             },
 
-            // Daftar endpoint ke GAS
             loginUser: function(u, p) { this.callBackend('loginUser', {username: u, password: p}); },
             getTodayStatus: function(userId) { this.callBackend('getTodayStatus', {userId: userId}); },
             getCabangList: function() { this.callBackend('getCabangList', {}); },
@@ -367,14 +391,19 @@
             getKaryawanAll: function(req) { this.callBackend('getKaryawanAll', {req: req}); },
             saveKaryawan: function(karyawanData, userRole) { this.callBackend('saveKaryawan', {karyawanData: karyawanData, userRole: userRole}); },
             getAppSettings: function() { this.callBackend('getAppSettings', {}); },
-            saveAppSettings: function(logoUrl) { this.callBackend('saveAppSettings', {logoUrl: logoUrl}); }
+            saveAppSettings: function(logoUrl) { this.callBackend('saveAppSettings', {logoUrl: logoUrl}); },
+            getAttendanceSettings: function() { this.callBackend('getAttendanceSettings', {}); },
+            saveAttendanceSettings: function(payload) { this.callBackend('saveAttendanceSettings', payload); },
+            overrideAttendanceStatus: function(payload) { this.callBackend('overrideAttendanceStatus', payload); },
+            saveAttendanceNote: function(payload) { this.callBackend('saveAttendanceNote', payload); },
+            getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); }
           };
         }
       }
     };
-    // -------------------------------------------------------------
 
     let currentUser = null, listCabang = [], selectedCabang = null, listKaryawan = [], jadwalDataStore = [], scheduleOffsetDays = 0, allLogsData = [];
+    let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" }, selectedAttendancePhoto = "";
     let todayAbsenStatus = { masuk: null, pulang: null }; 
     let currentMainAction = 'MASUK'; 
     let tempLogoValue = "";
@@ -396,7 +425,6 @@
       if (localLogo) {
         document.getElementById('appLogoImg').src = localLogo;
       }
-      // Ambil logo dari server GAS melalui API bridge (berfungsi di GitHub Pages maupun GAS)
       google.script.run
         .withSuccessHandler(url => {
           if (url && typeof url === 'string') {
@@ -458,6 +486,7 @@
       });
 
       startClock();
+      loadAttendanceSettings();
       switchMainTab('absen');
       initPortalGPS();
       loadGlobalAppLogo();
@@ -522,6 +551,7 @@
     function updateMainButtonUI() {
       const btn = document.getElementById('btnMainAbsen');
       const statusLabel = document.getElementById('statusSelesaiLabel');
+      const photoBtn = document.getElementById('btnTakeAttendancePhoto');
       statusLabel.classList.add('hidden');
       
       if (!todayAbsenStatus.masuk) {
@@ -529,12 +559,14 @@
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-fingerprint text-xl"></i><span class="tracking-wide text-base">CHECK-IN</span>`;
+          if (photoBtn) photoBtn.classList.remove('hidden');
       } 
       else if (todayAbsenStatus.masuk && !todayAbsenStatus.pulang) {
           currentMainAction = 'PULANG';
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-amber-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-right-from-bracket text-xl"></i><span class="tracking-wide text-base">CHECK-OUT</span>`;
+          if (photoBtn) photoBtn.classList.remove('hidden');
       }
       else {
           currentMainAction = 'SELESAI';
@@ -543,13 +575,28 @@
           btn.innerHTML = `<i class="fa-solid fa-lock text-xl"></i><span class="tracking-wide text-base">SUDAH ABSEN</span>`;
           statusLabel.innerHTML = `<i class="fa-solid fa-check-double text-brand-500"></i> <span class="text-brand-800">Selesai (${todayAbsenStatus.masuk} - ${todayAbsenStatus.pulang})</span>`;
           statusLabel.classList.remove('hidden');
+          if (photoBtn) photoBtn.classList.add('hidden');
       }
+      updatePhotoRequirementLabel();
+    }
+
+    function updatePhotoRequirementLabel() {
+      const isPulang = (currentMainAction === 'PULANG');
+      const wajib = attendanceSettings.photoRequired || (isPulang && attendanceSettings.requirePhotoPulang);
+      const lbl = document.getElementById('photoRequiredLabel');
+      const btnText = document.getElementById('btnPhotoText');
+      if (btnText) btnText.innerText = isPulang ? 'Ambil Foto Pulang' : 'Ambil Foto Absensi';
+      if (lbl) lbl.innerText = wajib ? '(WAJIB)' : '(opsional)';
     }
 
     function handleMainAbsenAction() {
         if(currentMainAction === 'MASUK') {
             prosesSubmitAbsensi('MASUK');
         } else if (currentMainAction === 'PULANG') {
+            const wajibFoto = attendanceSettings.photoRequired || attendanceSettings.requirePhotoPulang;
+            if (wajibFoto && !selectedAttendancePhoto) {
+              return showAlert('Foto wajib diambil sebelum absen PULANG.', 'warning');
+            }
             document.getElementById('modalSalesCashError').classList.add('hidden');
             document.getElementById('inputSalesCash').value = '';
             document.getElementById('modalSalesCash').classList.remove('hidden');
@@ -565,11 +612,94 @@
 
     function initPortalGPS() { initLeafletMap(); loadCabangList(); refreshGPSLocation(); fetchTodayStatus(); }
 
+    function loadAttendanceSettings() {
+      google.script.run.withSuccessHandler(data => {
+        attendanceSettings = data || { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
+        updatePhotoRequirementLabel();
+        const ownerPanel = document.getElementById('ownerAttendanceSettings');
+        if (currentUser && String(currentUser.role).toLowerCase() === 'owner') {
+          ownerPanel.classList.remove('hidden');
+          document.getElementById('checkoutMessageInput').value = attendanceSettings.checkoutMessage || '';
+          document.getElementById('requirePhotoPulangInput').checked = !!attendanceSettings.requirePhotoPulang;
+        } else ownerPanel.classList.add('hidden');
+        document.getElementById('empPhotoRequiredWrap').classList.toggle('hidden', !(currentUser && String(currentUser.role).toLowerCase() === 'owner'));
+      }).getAttendanceSettings();
+    }
+
+    function saveCheckoutMessage() {
+      const message = document.getElementById('checkoutMessageInput').value.trim();
+      const requirePhotoPulang = document.getElementById('requirePhotoPulangInput').checked;
+      google.script.run.withSuccessHandler(r => {
+        showAlert(r.message, r.success ? 'success' : 'danger');
+        if (r.success) {
+          attendanceSettings.checkoutMessage = message;
+          attendanceSettings.requirePhotoPulang = requirePhotoPulang;
+          updatePhotoRequirementLabel();
+        }
+      }).saveAttendanceSettings({ checkoutMessage: message, requirePhotoPulang: requirePhotoPulang });
+    }
+
+    function handleAttendancePhotoSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) return showAlert('File harus berupa gambar.', 'warning');
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          // Kompresi ukuran kecil: maks 640px, kualitas JPEG 0.55 (~45 KB)
+          const maxDim = 640;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          selectedAttendancePhoto = canvas.toDataURL('image/jpeg', 0.55);
+          document.getElementById('attendancePhotoPreview').classList.remove('hidden');
+          showAlert('Foto terkompres & siap dikirim.', 'success');
+        };
+        img.onerror = () => showAlert('Foto tidak dapat dibaca. Silakan ambil ulang.', 'danger');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function viewAttendancePhoto(absensiId) {
+      google.script.run.withSuccessHandler(r => {
+        if (!r || !r.success) return showAlert((r && r.message) || 'Foto tidak dapat dibuka.', 'warning');
+        const w = window.open();
+        if (w) { w.document.write('<img style="max-width:100%;height:auto" src="data:' + r.mimeType + ';base64,' + r.data + '">'); w.document.close(); }
+        else showAlert('Izinkan pop-up untuk melihat foto.', 'warning');
+      }).getAttendancePhoto(absensiId);
+    }
+
+    function ubahStatusAlfa(absensiId) {
+      const defaultReason = 'Sistem mendeteksi datang dan pulang terlambat tanpa konfirmasi. Jika sudah melakukan konfirmasi, silakan hubungi Owner.';
+      const reason = prompt('Alasan perubahan status menjadi ALFA:', defaultReason);
+      if (reason === null) return;
+      if (!reason.trim()) return showAlert('Alasan wajib diisi.', 'warning');
+      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).overrideAttendanceStatus({ absensiId: absensiId, status: 'ALFA', reason: reason.trim() });
+    }
+
+    function simpanCatatanAbsen(absensiId) {
+      const note = prompt('Catatan untuk riwayat absensi:');
+      if (note === null) return;
+      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).saveAttendanceNote({ absensiId: absensiId, note: note });
+    }
+
     function loadCabangList() {
-      google.script.run.withSuccessHandler(data => { 
-        listCabang = data || []; 
-        popCabang(document.getElementById('selectCabangToko')); 
-      }).getCabangList();
+      google.script.run
+        .withSuccessHandler(data => { 
+          listCabang = Array.isArray(data) ? data : []; 
+          popCabang(document.getElementById('selectCabangToko')); 
+        })
+        .withFailureHandler(err => {
+          showAlert('Gagal memuat daftar cabang: ' + (err.message || err), 'danger');
+        })
+        .getCabangList();
     }
 
     function popCabang(sel) {
@@ -655,16 +785,40 @@
       if (!selectedCabang || currentLat === null) return showAlert('Harap tunggu GPS selesai memuat!', 'warning');
       if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
 
-      const payload = { userId: currentUser.id, userName: currentUser.nama, cabangId: selectedCabang.id, tipe: tipe, lat: currentLat, lng: currentLng, accuracy: currentAccuracy, isFakeDetected: isFakeGpsDetected, pendapatanSalesCash: salesCash };
+      const wajibFoto = attendanceSettings.photoRequired || (tipe === 'PULANG' && attendanceSettings.requirePhotoPulang);
+      if (wajibFoto && !selectedAttendancePhoto) {
+        return showAlert(tipe === 'PULANG' ? 'Foto wajib diambil sebelum absen PULANG.' : 'Foto wajib diambil sebelum mengirim absensi.', 'warning');
+      }
+
+      const payload = {
+        userId: currentUser.id,
+        userName: currentUser.nama,
+        cabangId: selectedCabang.id,
+        tipe: tipe,
+        lat: currentLat,
+        lng: currentLng,
+        accuracy: currentAccuracy,
+        isFakeDetected: isFakeGpsDetected,
+        pendapatanSalesCash: salesCash,
+        photoData: selectedAttendancePhoto
+      };
       const btn = document.getElementById('btnMainAbsen');
       btn.disabled = true;
 
       google.script.run.withSuccessHandler(res => {
-        showAlert(res.message, res.status === 'HADIR' ? 'success' : (res.status === 'REJECTED' ? 'warning' : 'danger'));
-        if (res.status === 'HADIR' || res.status.includes('ALFA')) {
+        if (!res) { btn.disabled = false; return showAlert('Tidak ada respons dari server.', 'danger'); }
+        showAlert(res.checkoutMessage ? (res.message + ' ' + res.checkoutMessage) : res.message, res.status === 'HADIR' ? 'success' : (res.status === 'REJECTED' ? 'warning' : 'danger'));
+        if (res.status === 'HADIR' || String(res.status || '').includes('ALFA')) {
+          selectedAttendancePhoto = '';
+          document.getElementById('attendancePhotoInput').value = '';
+          document.getElementById('attendancePhotoPreview').classList.add('hidden');
           todayAbsenStatus[tipe.toLowerCase()] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
         }
         updateMainButtonUI();
+      }).withFailureHandler(err => {
+        btn.disabled = false;
+        updateMainButtonUI();
+        showAlert('Absensi gagal dikirim: ' + (err && err.message ? err.message : 'Periksa koneksi.'), 'danger');
       }).submitAbsensi(payload);
     }
 
@@ -801,7 +955,13 @@
         filteredLogs.forEach(l => {
           const statusColor = (String(l.status).includes('ALFA') || String(l.status).includes('REJECTED')) ? 'text-rose-500 bg-rose-50 border-rose-100' : 'text-emerald-600 bg-emerald-50 border-emerald-100';
           const typeColor = String(l.tipe).includes('MASUK') ? 'text-emerald-600' : 'text-amber-600';
-          tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr>`;
+          const reason = l.alasanStatus ? '<div class="text-[9px] text-rose-600 mt-1">Keterangan SISTEM: '+l.alasanStatus+'</div>' : '';
+          const note = l.catatan ? '<div class="text-[9px] text-slate-500 mt-1">Catatan: '+l.catatan+'</div>' : '';
+          const isOwner = userRoleLower === 'owner';
+          const actions = (isOwner ? '<button onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
+            ((isOwner || userRoleLower==='admin') ? '<button onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
+            ((isOwner && l.hasPhoto) ? '<button onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
+          tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr><tr class="border-b border-slate-100"><td colspan="5" class="px-2 pb-2">${reason}${note}<div>${actions}</div></td></tr>`;
         });
     }
 
@@ -826,6 +986,7 @@
       const userRoleLower = currentUser ? String(currentUser.role || '').trim().toLowerCase() : '';
       const optRoleOwner = document.getElementById('optRoleOwner');
       if (optRoleOwner) optRoleOwner.style.display = (userRoleLower === 'owner') ? 'block' : 'none';
+      document.getElementById('empPhotoRequiredWrap').classList.toggle('hidden', userRoleLower !== 'owner');
       
       const reqPayload = { role: currentUser.role, cabangId: currentUser.cabangId };
       google.script.run.withSuccessHandler(users => { 
@@ -838,8 +999,22 @@
       }).getKaryawanAll(reqPayload);
     }
     
-    function editKaryawanForm(id) { const u = listKaryawan.find(x => x.id === id); if(u) { document.getElementById('empId').value = u.id; document.getElementById('empUsername').value = u.username; document.getElementById('empPassword').value = u.password; document.getElementById('empNama').value = u.nama; document.getElementById('empJabatan').value = u.jabatan; document.getElementById('empRole').value = u.role; } }
-    function handleSaveKaryawan(e) { e.preventDefault(); const p = { id: document.getElementById('empId').value, username: document.getElementById('empUsername').value, password: document.getElementById('empPassword').value, nama: document.getElementById('empNama').value, jabatan: document.getElementById('empJabatan').value, role: document.getElementById('empRole').value }; google.script.run.withSuccessHandler(r => { if(r.success){showAlert(r.message, 'success'); document.getElementById('formKaryawan').reset(); loadAdminKaryawanList();} else showAlert(r.message,'danger'); }).saveKaryawan(p, currentUser.role); }
+    function editKaryawanForm(id) {
+      const u=listKaryawan.find(x=>x.id===id);
+      if(!u) return;
+      document.getElementById('empId').value=u.id;
+      document.getElementById('empUsername').value=u.username;
+      document.getElementById('empPassword').value='';
+      document.getElementById('empNama').value=u.nama;
+      document.getElementById('empJabatan').value=u.jabatan;
+      document.getElementById('empRole').value=u.role;
+      document.getElementById('empPhotoRequired').checked=!!u.photoRequired;
+    }
+    function handleSaveKaryawan(e) {
+      e.preventDefault();
+      const p={id:document.getElementById('empId').value,username:document.getElementById('empUsername').value,password:document.getElementById('empPassword').value,nama:document.getElementById('empNama').value,jabatan:document.getElementById('empJabatan').value,role:document.getElementById('empRole').value,photoRequired:document.getElementById('empPhotoRequired').checked};
+      google.script.run.withSuccessHandler(r=>{if(r.success){showAlert(r.message,'success');document.getElementById('formKaryawan').reset();loadAdminKaryawanList();}else showAlert(r.message,'danger');}).saveKaryawan(p,currentUser.role);
+    }
 
     function showAlert(msg, type) {
       const box = document.getElementById('alertBox'), icon = document.getElementById('alertIcon');
@@ -918,7 +1093,6 @@
       document.getElementById('modalGantiLogo').classList.add('hidden');
       showAlert('Logo berhasil diperbarui!', 'success');
 
-      // Simpan logo melalui API bridge agar benar-benar diteruskan ke backend GAS.
       google.script.run
         .withSuccessHandler(res => {
           if (res && res.success) {
