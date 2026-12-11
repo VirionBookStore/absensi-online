@@ -73,7 +73,7 @@
         <h2 class="text-2xl font-extrabold text-slate-800">Gravion Absen</h2>
         <p class="text-sm text-slate-500 mt-1">Silakan masuk ke akun Anda</p>
       </div>
-      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+      <form id="loginForm" onsubmit="handleLogin(event); return false;" class="space-y-5">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Username</label>
           <div class="relative"><span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-user"></i></span><input type="text" id="loginUsername" required class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" placeholder="Masukkan username"></div>
@@ -82,7 +82,7 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Password</label>
           <div class="relative"><span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-key"></i></span><input type="password" id="loginPassword" required class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" placeholder="••••••••"></div>
         </div>
-        <button type="submit" id="btnLogin" class="touch-btn w-full bg-brand-800 hover:bg-brand-900 text-white font-bold py-4 rounded-xl text-sm shadow-lg transition flex items-center justify-center">Masuk Sekarang <i class="fa-solid fa-arrow-right ml-2"></i></button>
+        <button type="button" onclick="handleLogin(event)" id="btnLogin" class="touch-btn w-full bg-brand-800 hover:bg-brand-900 text-white font-bold py-4 rounded-xl text-sm shadow-lg transition flex items-center justify-center">Masuk Sekarang <i class="fa-solid fa-arrow-right ml-2"></i></button>
       </form>
     </div>
   </div>
@@ -103,7 +103,7 @@
             <div id="userRoleBadge" class="text-[10px] text-brand-200 capitalize leading-tight">Role</div>
           </div>
           <div id="userProfileInitials" class="w-9 h-9 bg-white text-brand-800 rounded-full flex items-center justify-center font-extrabold text-sm shadow-sm border-2 border-brand-500/50">U</div>
-          <button onclick="logout()" class="text-white/80 hover:text-white transition p-1.5" title="Keluar Akun"><i class="fa-solid fa-right-from-bracket text-base"></i></button>
+          <button type="button" onclick="logout()" class="text-white/80 hover:text-white transition p-1.5" title="Keluar Akun"><i class="fa-solid fa-right-from-bracket text-base"></i></button>
         </div>
       </div>
     </header>
@@ -145,7 +145,7 @@
           <div id="photoPolicyInfo" class="text-center text-[11px] font-bold text-slate-500">
             <i class="fa-solid fa-camera text-brand-500 mr-1"></i><span id="photoRequiredLabel">Kamera otomatis aktif saat absen</span>
           </div>
-          <button id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
+          <button type="button" id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
             <i class="fa-solid fa-fingerprint text-xl"></i>
             <span id="btnMainAbsenText" class="tracking-wide text-base">CHECK-IN</span>
           </button>
@@ -154,7 +154,7 @@
         <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
            <div class="flex items-center justify-between mb-2 px-1">
              <span class="text-xs font-bold text-slate-700">Peta Lokasi</span>
-             <button onclick="refreshGPSLocation()" class="touch-btn text-[10px] font-bold text-brand-500 bg-brand-50 px-2 py-1 rounded border border-brand-200"><i class="fa-solid fa-rotate mr-1"></i>Refresh GPS</button>
+             <button type="button" onclick="refreshGPSLocation()" class="touch-btn text-[10px] font-bold text-brand-500 bg-brand-50 px-2 py-1 rounded border border-brand-200"><i class="fa-solid fa-rotate mr-1"></i>Refresh GPS</button>
            </div>
            <div id="map"></div>
         </div>
@@ -165,9 +165,9 @@
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <h3 class="font-extrabold text-sm text-slate-800">Jadwal Kerja</h3>
           <div class="flex items-center space-x-1.5">
-            <button onclick="changeScheduleWeek(-7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200"><i class="fa-solid fa-chevron-left mr-1"></i>Minggu Lalu</button>
-            <button onclick="changeScheduleWeek(7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200">Minggu Depan<i class="fa-solid fa-chevron-right ml-1"></i></button>
-            <button id="btnSaveSchedule" onclick="saveJadwalChanges()" class="hidden touch-btn bg-brand-600 hover:bg-brand-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold shadow ml-1"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+            <button type="button" onclick="changeScheduleWeek(-7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200"><i class="fa-solid fa-chevron-left mr-1"></i>Minggu Lalu</button>
+            <button type="button" onclick="changeScheduleWeek(7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200">Minggu Depan<i class="fa-solid fa-chevron-right ml-1"></i></button>
+            <button type="button" id="btnSaveSchedule" onclick="saveJadwalChanges()" class="hidden touch-btn bg-brand-600 hover:bg-brand-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold shadow ml-1"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
           </div>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-inner no-scrollbar">
@@ -186,7 +186,7 @@
             <select id="filterLogKaryawan" onchange="applyLogFilter()" class="hidden text-[10px] bg-slate-50 border border-slate-200 px-2 py-1.5 rounded-lg font-bold text-slate-600 focus:outline-none focus:ring-1 focus:ring-brand-500">
                 <option value="ALL">Semua Karyawan</option>
             </select>
-            <button onclick="loadAdminLogs()" class="touch-btn text-[10px] text-brand-500 font-bold bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i></button>
+            <button type="button" onclick="loadAdminLogs()" class="touch-btn text-[10px] text-brand-500 font-bold bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i></button>
           </div>
         </div>
         <div class="overflow-x-auto">
@@ -267,11 +267,11 @@
     <!-- BOTTOM NAVIGATION LOCKED -->
     <nav class="bg-white border-t border-slate-200 bottom-nav-safe z-30 fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)]">
       <div id="bottomNavContainer" class="flex justify-around p-2">
-        <button id="btmNavAbsen" onclick="switchMainTab('absen')" class="touch-btn flex flex-col items-center p-2 text-brand-800 transition"><i class="fa-solid fa-clock text-xl mb-1"></i><span class="text-[9px] font-bold">Absen</span></button>
-        <button id="btmNavJadwal" onclick="switchMainTab('jadwal')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-calendar-days text-xl mb-1"></i><span class="text-[9px] font-bold">Jadwal</span></button>
-        <button id="btmNavLogabsen" onclick="switchMainTab('logabsen')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-list-check text-xl mb-1"></i><span class="text-[9px] font-bold">Log Absen</span></button>
-        <button id="btmNavCabang" onclick="switchMainTab('cabang')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-store text-xl mb-1"></i><span class="text-[9px] font-bold">Cabang</span></button>
-        <button id="btmNavUser" onclick="switchMainTab('user')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-users-gear text-xl mb-1"></i><span class="text-[9px] font-bold">User</span></button>
+        <button type="button" id="btmNavAbsen" onclick="switchMainTab('absen')" class="touch-btn flex flex-col items-center p-2 text-brand-800 transition"><i class="fa-solid fa-clock text-xl mb-1"></i><span class="text-[9px] font-bold">Absen</span></button>
+        <button type="button" id="btmNavJadwal" onclick="switchMainTab('jadwal')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-calendar-days text-xl mb-1"></i><span class="text-[9px] font-bold">Jadwal</span></button>
+        <button type="button" id="btmNavLogabsen" onclick="switchMainTab('logabsen')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-list-check text-xl mb-1"></i><span class="text-[9px] font-bold">Log Absen</span></button>
+        <button type="button" id="btmNavCabang" onclick="switchMainTab('cabang')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-store text-xl mb-1"></i><span class="text-[9px] font-bold">Cabang</span></button>
+        <button type="button" id="btmNavUser" onclick="switchMainTab('user')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-users-gear text-xl mb-1"></i><span class="text-[9px] font-bold">User</span></button>
       </div>
     </nav>
   </div>
@@ -300,6 +300,29 @@
         <button type="button" onclick="closeLiveCamera()" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200">Batal</button>
         <button type="button" id="btnCaptureAndSend" onclick="captureLivePhotoAndSubmit()" class="touch-btn flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg">
           <i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lihat Foto Absensi (Owner) -->
+  <div id="modalViewPhoto" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 border border-slate-100">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-sm text-slate-800">Bukti Foto Absensi</h3>
+        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="w-full bg-slate-100 rounded-2xl overflow-hidden flex items-center justify-center min-h-[240px]">
+        <img id="imgAttendancePreview" src="" alt="Foto Absensi" class="w-full h-auto max-h-[65vh] object-contain" />
+      </div>
+      <div class="flex space-x-2">
+        <a id="linkOpenDrivePhoto" href="#" target="_blank" class="touch-btn flex-1 bg-brand-50 text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs text-center">
+          <i class="fa-brands fa-google-drive mr-1"></i>Buka di Drive
+        </a>
+        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn flex-1 bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">
+          Tutup
         </button>
       </div>
     </div>
@@ -334,8 +357,8 @@
       </div>
 
       <div class="flex space-x-3 pt-2">
-        <button onclick="document.getElementById('modalGantiLogo').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200 hover:bg-slate-200">Batal</button>
-        <button onclick="simpanLogoBaru()" class="touch-btn flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-brand-500/30">Simpan</button>
+        <button type="button" onclick="document.getElementById('modalGantiLogo').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200 hover:bg-slate-200">Batal</button>
+        <button type="button" onclick="simpanLogoBaru()" class="touch-btn flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-brand-500/30">Simpan</button>
       </div>
     </div>
   </div>
@@ -351,14 +374,13 @@
       <input type="number" min="0" id="inputSalesCash" placeholder="Nominal (Rp)" class="w-full py-4 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 text-center">
       <div id="modalSalesCashError" class="hidden text-xs text-rose-500 bg-rose-50 p-2.5 rounded-xl border border-rose-200 text-center font-bold">Isi nominal dengan benar!</div>
       <div class="flex space-x-3 pt-2">
-        <button onclick="document.getElementById('modalSalesCash').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-200">Batal</button>
-        <button onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Lanjut Check-Out</button>
+        <button type="button" onclick="document.getElementById('modalSalesCash').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-200">Batal</button>
+        <button type="button" onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Lanjut Check-Out</button>
       </div>
     </div>
   </div>
 
   <script>
-    // --- WRAPPER API FETCH KE GAS ---
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbykr2frCx6ZpmWYh_qzAxHOITCxV4p1obXWxLQbPUGqA8AKECT0OV1U-szGd8J2NC1Q/exec";
 
     const google = {
@@ -435,9 +457,8 @@
     let currentMainAction = 'MASUK'; 
     let tempLogoValue = "";
 
-    // State Live Camera
     let liveStream = null;
-    let cameraFacingMode = 'user'; // 'user' (depan) atau 'environment' (belakang)
+    let cameraFacingMode = 'user';
     let pendingAbsenTipe = 'MASUK';
     let pendingAbsenSalesCash = 0;
     let cameraOverlayTimer = null;
@@ -449,8 +470,16 @@
       loadGlobalAppLogo();
       const savedSession = localStorage.getItem('absensi_session');
       if (savedSession) {
-        currentUser = JSON.parse(savedSession);
-        onLoginSuccess();
+        try {
+          currentUser = JSON.parse(savedSession);
+          if (currentUser && currentUser.sessionToken) {
+            onLoginSuccess();
+          } else {
+            localStorage.removeItem('absensi_session');
+          }
+        } catch (err) {
+          localStorage.removeItem('absensi_session');
+        }
       }
     };
 
@@ -483,9 +512,11 @@
     }
 
     function handleLogin(e) {
-      e.preventDefault();
-      const u = document.getElementById('loginUsername').value;
-      const p = document.getElementById('loginPassword').value;
+      if (e && e.preventDefault) e.preventDefault();
+      const u = document.getElementById('loginUsername').value.trim();
+      const p = document.getElementById('loginPassword').value.trim();
+      if (!u || !p) return showAlert('Username dan Password wajib diisi!', 'warning');
+
       const btn = document.getElementById('btnLogin');
       btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Memproses...';
 
@@ -658,7 +689,6 @@
       }
     }
 
-    // --- LIVE CAMERA IN-APP (ANTI GALERI & ANTI FOTO LAMA) ---
     function openLiveCameraForAbsen(tipe, salesCash) {
       pendingAbsenTipe = tipe;
       pendingAbsenSalesCash = salesCash;
@@ -730,7 +760,6 @@
       btnCapture.disabled = true;
       btnCapture.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memproses...';
 
-      // Kompresi ukuran kecil (maks 640px, JPEG 0.55) + Stempel waktu permanen
       const maxDim = 640;
       const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement('canvas');
@@ -739,7 +768,6 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // Cetak watermark waktu & lokasi agar tidak bisa dimanipulasi
       const now = new Date();
       const capturedTimestamp = now.getTime();
       const stampTime = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
@@ -760,7 +788,6 @@
       btnCapture.disabled = false;
       btnCapture.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen';
 
-      // Langsung kirim absensi detik itu juga
       prosesSubmitAbsensi(pendingAbsenTipe, pendingAbsenSalesCash, photoBase64, capturedTimestamp);
     }
 
@@ -1005,7 +1032,7 @@
         dateStrs.forEach(dateStr => {
           const shiftVal = (jadwalDataStore.find(s => String(s.idKaryawan) === String(emp.id) && s.tanggal === dateStr) || {}).shift || 'M'; 
           let bg = shiftVal==='L'?'bg-rose-50 text-rose-600 border-rose-200':(shiftVal==='C'?'bg-amber-50 text-amber-600 border-amber-200':(shiftVal==='S'?'bg-indigo-50 text-indigo-600 border-indigo-200':'bg-emerald-50 text-emerald-600 border-emerald-200'));
-          if (canEdit) html += `<td class="p-1 text-center"><button onclick="toggleShiftCell('${emp.id}', '${dateStr}')" class="touch-btn w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border shadow-sm ${bg}">${shiftVal}</button></td>`;
+          if (canEdit) html += `<td class="p-1 text-center"><button type="button" onclick="toggleShiftCell('${emp.id}', '${dateStr}')" class="touch-btn w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border shadow-sm ${bg}">${shiftVal}</button></td>`;
           else html += `<td class="p-1 text-center"><div class="w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border flex items-center justify-center opacity-70 ${bg}">${shiftVal}</div></td>`;
         });
         html += `</tr>`;
@@ -1103,9 +1130,9 @@
           const reason = l.alasanStatus ? '<div class="text-[9px] text-rose-600 mt-1">Keterangan SISTEM: '+l.alasanStatus+'</div>' : '';
           const note = l.catatan ? '<div class="text-[9px] text-slate-500 mt-1">Catatan: '+l.catatan+'</div>' : '';
           const isOwner = userRoleLower === 'owner';
-          const actions = (isOwner ? '<button onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
-            ((isOwner || userRoleLower==='admin') ? '<button onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
-            ((isOwner && l.hasPhoto) ? '<button onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
+          const actions = (isOwner ? '<button type="button" onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
+            ((isOwner || userRoleLower==='admin') ? '<button type="button" onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
+            ((isOwner && l.hasPhoto) ? '<button type="button" onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
           tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr><tr class="border-b border-slate-100"><td colspan="5" class="px-2 pb-2">${reason}${note}<div>${actions}</div></td></tr>`;
         });
     }
@@ -1119,7 +1146,7 @@
             c.innerHTML = '<div class="text-center text-xs py-4 text-slate-400">Tidak ada data cabang.</div>';
             return;
         }
-        listCabang.forEach(i => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${i.nama}</b><p class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${i.alamat} &bull; Radius: ${i.radius}m</p></div><button onclick="editCabangForm('${i.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button></div>`); 
+        listCabang.forEach(i => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${i.nama}</b><p class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${i.alamat} &bull; Radius: ${i.radius}m</p></div><button type="button" onclick="editCabangForm('${i.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button></div>`); 
       }).getCabangList();
     }
     
@@ -1140,7 +1167,7 @@
             c.innerHTML = '<div class="text-center text-xs py-4 text-slate-400">Tidak ada data karyawan.</div>';
             return;
         }
-        listKaryawan.forEach(u => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${u.nama}</b> <span class="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ml-1">${u.role}</span><p class="text-[10px] text-slate-500 font-mono mt-0.5">${u.username}</p></div>${(userRoleLower==='admin'&&String(u.role).toLowerCase()==='owner')?'<span class="text-[10px] p-2 text-slate-300"><i class="fa-solid fa-lock"></i></span>':`<button onclick="editKaryawanForm('${u.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button>`}</div>`); 
+        listKaryawan.forEach(u => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${u.nama}</b> <span class="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ml-1">${u.role}</span><p class="text-[10px] text-slate-500 font-mono mt-0.5">${u.username}</p></div>${(userRoleLower==='admin'&&String(u.role).toLowerCase()==='owner')?'<span class="text-[10px] p-2 text-slate-300"><i class="fa-solid fa-lock"></i></span>':`<button type="button" onclick="editKaryawanForm('${u.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button>`}</div>`); 
       }).getKaryawanAll(reqPayload);
     }
     
@@ -1253,28 +1280,6 @@
         })
         .saveAppSettings(tempLogoValue);
     }
-    <!-- Modal Lihat Foto Absensi (Owner) -->
-  <div id="modalViewPhoto" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 border border-slate-100">
-      <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-sm text-slate-800">Bukti Foto Absensi</h3>
-        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="w-full bg-slate-100 rounded-2xl overflow-hidden flex items-center justify-center min-h-[240px]">
-        <img id="imgAttendancePreview" src="" alt="Foto Absensi" class="w-full h-auto max-h-[65vh] object-contain" />
-      </div>
-      <div class="flex space-x-2">
-        <a id="linkOpenDrivePhoto" href="#" target="_blank" class="touch-btn flex-1 bg-brand-50 text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs text-center">
-          <i class="fa-brands fa-google-drive mr-1"></i>Buka di Drive
-        </a>
-        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn flex-1 bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">
-          Tutup
-        </button>
-      </div>
-    </div>
-  </div>
   </script>
 </body>
 </html>
