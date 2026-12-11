@@ -8,35 +8,39 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  if (!e || !e.postData || !e.postData.contents) {
-    return ContentService.createTextOutput(JSON.stringify({ success: false, message: "Tidak ada data payload (kosong)." }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
+  if (!e || !e.postData || !e.postData.contents) return jsonOutput_({success:false,message:"Payload kosong."});
   try {
-    var request = JSON.parse(e.postData.contents);
-    var action = request.action;
-    var payload = request.payload;
-    var result;
-    switch (action) {
-      case 'loginUser': result = loginUser(payload.username, payload.password); break;
-      case 'getTodayStatus': result = getTodayStatus(payload.userId); break;
-      case 'getCabangList': result = getCabangList(); break;
-      case 'submitAbsensi': result = submitAbsensi(payload); break;
-      case 'getJadwalKerja': result = getJadwalKerja(); break;
-      case 'saveJadwalKerja': result = saveJadwalKerja(payload.jadwalData); break;
-      case 'getDashboardStats': result = getDashboardStats(payload.req); break;
-      case 'getAbsensiHistory': result = getAbsensiHistory(payload.req); break;
-      case 'saveCabang': result = saveCabang(payload.cabangData); break;
-      case 'getKaryawanAll': result = getKaryawanAll(payload.req); break;
-      case 'saveKaryawan': result = saveKaryawan(payload.karyawanData, payload.userRole); break;
-      case 'getAppSettings': result = typeof getAppSettings === 'function' ? getAppSettings() : ""; break;
-      case 'saveAppSettings': result = typeof saveAppSettings === 'function' ? saveAppSettings(payload.logoUrl) : { success: true }; break;
-      default: result = { success: false, message: "Aksi fungsi backend '" + action + "' tidak ditemukan." };
+    var request=JSON.parse(e.postData.contents), action=String(request.action||""), payload=request.payload||{}, actor=null, result;
+    if(action!=="loginUser" && action!=="getAppSettings") {
+      actor=getSessionUser_(payload.sessionToken);
+      if(!actor) return jsonOutput_({success:false,code:"SESSION_EXPIRED",message:"Sesi berakhir. Silakan login kembali."});
     }
-    return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({ success: false, message: "Terjadi Error di Server GAS: " + error.toString() })).setMimeType(ContentService.MimeType.JSON);
-  }
+    switch(action) {
+      case "loginUser": result=loginUser(payload.username,payload.password); break;
+      case "getAppSettings": result=getAppSettings(); break;
+      case "getTodayStatus": result=getTodayStatus(actor.id); break;
+      case "getCabangList": result=getCabangList(); break;
+      case "submitAbsensi": payload.userId=actor.id; payload.userName=actor.nama; result=submitAbsensi(payload,actor); break;
+      case "getJadwalKerja": result=getJadwalKerja(); break;
+      case "saveJadwalKerja": requireRole_(actor,["owner","admin"]); result=saveJadwalKerja(payload.jadwalData); break;
+      case "getDashboardStats": result=getDashboardStats(actor); break;
+      case "getAbsensiHistory": result=getAbsensiHistory(actor); break;
+      case "saveCabang": requireRole_(actor,["owner","admin"]); result=saveCabang(payload.cabangData); break;
+      case "getKaryawanAll": result=getKaryawanAll(actor); break;
+      case "saveKaryawan": requireRole_(actor,["owner","admin"]); result=saveKaryawan(payload.karyawanData,actor.role,actor); break;
+      case "saveAppSettings": requireRole_(actor,["owner","admin"]); result=saveAppSettings(payload.logoUrl); break;
+      case "getAttendanceSettings": result=getAttendanceSettings(actor); break;
+      case "saveAttendanceSettings": requireRole_(actor,["owner"]); result=saveAttendanceSettings(payload,actor); break;
+      case "overrideAttendanceStatus": requireRole_(actor,["owner"]); result=overrideAttendanceStatus(payload,actor); break;
+      case "saveAttendanceNote": requireRole_(actor,["owner","admin"]); result=saveAttendanceNote(payload,actor); break;
+      case "getAttendancePhoto": requireRole_(actor,["owner"]); result=getAttendancePhoto(payload.absensiId); break;
+      default: result={success:false,message:"Aksi backend tidak ditemukan: "+action};
+    }
+    return jsonOutput_(result);
+  } catch(err) { return jsonOutput_({success:false,message:"Kesalahan server: "+err.toString()}); }
+}
+function jsonOutput_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // --- BAGIAN 2: FUNGSI-FUNGSI LOGIKA BACKEND APLIKASI ---
