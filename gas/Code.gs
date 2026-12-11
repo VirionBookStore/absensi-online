@@ -310,7 +310,7 @@ function getKaryawanAll(req) {
   for (var i = 1; i < data.length; i++) {
     var karCabangId = String(data[i][5]);
     if (role === "admin" && karCabangId !== String(cabangIdReq)) continue;
-    list.push({ id: data[i][0], username: data[i][1], password: data[i][2], nama: data[i][3], jabatan: data[i][4], cabangId: data[i][5], role: data[i][6], status: data[i][7], photoRequired: String(data[i][8]||"TIDAK").toUpperCase()==="YA" });
+    list.push({ id: data[i][0], username: data[i][1], nama: data[i][3], jabatan: data[i][4], cabangId: data[i][5], role: data[i][6], status: data[i][7], photoRequired: String(data[i][8]||"TIDAK").toUpperCase()==="YA" });
   }
   return list;
 }
@@ -327,12 +327,17 @@ function saveKaryawan(karyawanData, userRole, actor) {
       if (String(data[i][0]) === String(karyawanData.id)) {
         var existingRole = String(data[i][6]).toLowerCase();
         if (userRole === "admin" && existingRole === "owner") return { success: false, message: "Akses Ditolak: Admin tidak bisa mengedit akun Owner!" };
-        sheet.getRange(i + 1, 2, 1, 7).setValues([[karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif"]]);
+        if(actor && actor.role==="admin" && String(data[i][5])!==String(actor.cabangId)) return {success:false,message:"Admin hanya dapat mengelola karyawan di cabangnya."};
+        if(karyawanData.password) sheet.getRange(i+1,3).setValue(karyawanData.password);
+        sheet.getRange(i + 1, 2).setValue(karyawanData.username);
+        sheet.getRange(i + 1, 4, 1, 5).setValues([[karyawanData.nama,karyawanData.jabatan,karyawanData.cabangId || 'CAB-001',karyawanData.role,"Aktif"]]);
         if(actor && actor.role==="owner" && sheet.getLastColumn()>=9) sheet.getRange(i+1,9).setValue(karyawanData.photoRequired?"YA":"TIDAK");
         return { success: true, message: "Data Karyawan berhasil diperbarui!" };
       }
     }
   } else {
+    if(!karyawanData.password) return {success:false,message:"Password wajib diisi untuk karyawan baru."};
+    if(actor && actor.role==="admin" && String(karyawanData.cabangId || actor.cabangId)!==String(actor.cabangId)) return {success:false,message:"Admin hanya dapat menambahkan karyawan ke cabangnya."};
     var newId = "EMP-" + (new Date().getTime().toString().substr(-5));
     sheet.appendRow([newId, karyawanData.username, karyawanData.password, karyawanData.nama, karyawanData.jabatan, karyawanData.cabangId || 'CAB-001', karyawanData.role, "Aktif", (actor && actor.role==="owner" && karyawanData.photoRequired)?"YA":"TIDAK"]);
     return { success: true, message: "Karyawan baru berhasil ditambahkan!" };
