@@ -371,6 +371,7 @@
 
             // Daftar endpoint ke GAS
             loginUser: function(u, p) { this.callBackend('loginUser', {username: u, password: p}); },
+            logoutUser: function() { this.callBackend('logoutUser', {}); },
             getTodayStatus: function(userId) { this.callBackend('getTodayStatus', {userId: userId}); },
             getCabangList: function() { this.callBackend('getCabangList', {}); },
             submitAbsensi: function(payload) { this.callBackend('submitAbsensi', payload); },
@@ -485,12 +486,18 @@
       loadGlobalAppLogo();
     }
 
-    function logout() { 
+    function logout() {
+      // Kirim pencabutan token ke server, lalu segera bersihkan sesi di perangkat ini.
+      // Kegagalan jaringan tidak boleh menahan pengguna di layar aplikasi.
+      if (currentUser && currentUser.sessionToken) {
+        google.script.run.withFailureHandler(err => console.warn('Pencabutan sesi server gagal:', err))
+          .logoutUser();
+      }
       localStorage.removeItem('absensi_session');
       currentUser = null;
-      todayAbsenStatus = { masuk: null, pulang: null }; 
-      if(clockInterval) clearInterval(clockInterval);
-      
+      todayAbsenStatus = { masuk: null, pulang: null };
+      if (clockInterval) clearInterval(clockInterval);
+
       document.getElementById('mainDashboardSection').classList.add('hidden');
       document.getElementById('alertBox').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
