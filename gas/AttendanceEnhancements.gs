@@ -2,7 +2,12 @@
 function getSessionUser_(token) {
   if (!token) return null;
   // Sesi persisten sampai pengguna menekan tombol Keluar.
-  var raw=PropertiesService.getScriptProperties().getProperty("ABS_SESSION_"+String(token));
+  var key="ABS_SESSION_"+String(token), props=PropertiesService.getScriptProperties();
+  var raw=props.getProperty(key);
+  if (!raw) {
+    raw=CacheService.getScriptCache().get(key);
+    if(raw) props.setProperty(key,raw);
+  }
   if (!raw) return null;
   var session=JSON.parse(raw), sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Karyawan");
   if (!sh) return null;
