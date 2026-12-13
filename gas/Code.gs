@@ -49,14 +49,24 @@ function jsonOutput_(obj) {
 
 // --- HELPER SESSION, ROLE & SCHEMA ---
 function logoutUser(token) {
-  if (token) PropertiesService.getScriptProperties().deleteProperty("ABS_SESSION_" + String(token));
+  if (token) {
+    PropertiesService.getScriptProperties().deleteProperty("ABS_SESSION_" + String(token));
+    CacheService.getScriptCache().remove("ABS_SESSION_" + String(token));
+  }
   return { success: true, message: "Logout berhasil." };
 }
 
 function getSessionUser_(token) {
   if (!token) return null;
   // Sesi bertahan sampai tombol Keluar ditekan; tidak memakai TTL CacheService.
-  var cached = PropertiesService.getScriptProperties().getProperty("ABS_SESSION_" + token);
+  var cacheKey = "ABS_SESSION_" + token;
+  var props = PropertiesService.getScriptProperties();
+  var cached = props.getProperty(cacheKey);
+  // Migrasikan sesi lama dari CacheService agar pengguna tidak dipaksa login ulang setelah update.
+  if (!cached) {
+    cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) props.setProperty(cacheKey, cached);
+  }
   if (!cached) return null;
   var parsed = JSON.parse(cached);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
