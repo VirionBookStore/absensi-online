@@ -17,6 +17,7 @@ function doPost(e) {
     }
     switch (action) {
       case "loginUser": result = loginUser(payload.username, payload.password); break;
+      case "logoutUser": result = logoutUser(payload.sessionToken); break;
       case "getAppSettings": result = getAppSettings(); break;
       case "getTodayStatus": result = getTodayStatus(actor.id); break;
       case "getCabangList": result = getCabangList(); break;
@@ -47,9 +48,15 @@ function jsonOutput_(obj) {
 }
 
 // --- HELPER SESSION, ROLE & SCHEMA ---
+function logoutUser(token) {
+  if (token) PropertiesService.getScriptProperties().deleteProperty("ABS_SESSION_" + String(token));
+  return { success: true, message: "Logout berhasil." };
+}
+
 function getSessionUser_(token) {
   if (!token) return null;
-  var cached = CacheService.getScriptCache().get("ABS_SESSION_" + token);
+  // Sesi bertahan sampai tombol Keluar ditekan; tidak memakai TTL CacheService.
+  var cached = PropertiesService.getScriptProperties().getProperty("ABS_SESSION_" + token);
   if (!cached) return null;
   var parsed = JSON.parse(cached);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -59,7 +66,6 @@ function getSessionUser_(token) {
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(parsed.userId)) {
       if (String(data[i][7] || "Aktif").trim().toLowerCase() !== "aktif") return null;
-      CacheService.getScriptCache().put("ABS_SESSION_" + token, cached, 21600);
       return {
         id: String(data[i][0]),
         username: String(data[i][1]),
@@ -164,7 +170,7 @@ function loginUser(username, password) {
       if (dbUser === inputUser && dbPass === inputPass) {
         if (dbStatus.toLowerCase() !== "aktif") return { success: false, message: "Akun Anda saat ini tidak aktif." };
         var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
-        CacheService.getScriptCache().put("ABS_SESSION_" + token, JSON.stringify({ userId: String(data[i][0]) }), 21600);
+        PropertiesService.getScriptProperties().setProperty("ABS_SESSION_" + token, JSON.stringify({ userId: String(data[i][0]) }));
         return {
           success: true,
           user: {
