@@ -201,6 +201,66 @@ function loginUser(username, password) {
   }
 }
 
+// --- NOTIFIKASI INDIKASI ALFA BULANAN UNTUK KARYAWAN ---
+function getMonthlyAlfaNotice(sessionToken) {
+  var actor = getSessionUser_(sessionToken);
+  if (!actor) return { success: false, show: false, code: "SESSION_EXPIRED" };
+  if (String(actor.role).toLowerCase() !== "karyawan") return { success: true, show: false };
+
+  var schema = ensureAttendanceSchema_();
+  var data = schema.sheet.getDataRange().getValues();
+  var tz = Session.getScriptTimeZone();
+  var now = new Date();
+  var monthKey = Utilities.formatDate(now, tz, "yyyy-MM");
+  var monthPrefix = monthKey + "-";
+  var colTanggal = headerCol_(schema.headers, "Tanggal") - 1;
+  var colUser = headerCol_(schema.headers, "ID_Karyawan") - 1;
+  var colStatus = headerCol_(schema.headers, "Status_Absensi") - 1;
+  var alfaDates = {};
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][colUser]) !== String(actor.id)) continue;
+    if (String(data[i][colStatus] || "").trim().toUpperCase() !== "ALFA") continue;
+
+    var rawDate = data[i][colTanggal];
+    var dateKey = rawDate instanceof Date
+      ? Utilities.formatDate(rawDate, tz, "yyyy-MM-dd")
+      : String(rawDate || "").trim().substring(0, 10);
+
+    // Hitung satu kali per tanggal, meskipun ada baris MASUK dan PULANG.
+    if (dateKey.indexOf(monthPrefix) === 0) alfaDates[dateKey] = true;
+  }
+
+  var totalAlfa = Object.keys(alfaDates).length;
+  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + monthKey;
+  var acknowledgedCount = Number(PropertiesService.getScriptProperties().getProperty(ackKey) || 0);
+  return {
+    success: true,
+    show: totalAlfa > 0 && totalAlfa > acknowledgedCount,
+    count: totalAlfa,
+    month: monthKey
+  };
+}
+
+function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey) {
+  var actor = getSessionUser_(sessionToken);
+  if (!actor) return { success: false, code: "SESSION_EXPIRED", message: "Sesi berakhir. Silakan login kembali." };
+  if (String(actor.role).toLowerCase() !== "karyawan") {
+    return { success: false, message: "Notifikasi ini hanya untuk karyawan." };
+  }
+
+  var currentMonth = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM");
+  if (String(monthKey) !== currentMonth) {
+    return { success: false, message: "Periode notifikasi sudah tidak berlaku." };
+  }
+
+  var notice = getMonthlyAlfaNotice(sessionToken);
+  if (!notice.success) return notice;
+  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + currentMonth;
+  PropertiesService.getScriptProperties().setProperty(ackKey, String(notice.count || 0));
+  return { success: true, message: "Notifikasi sudah dikonfirmasi." };
+}
+
 function getTodayStatus(userId) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Absensi");
