@@ -6,6 +6,23 @@
   <title>Gravion Absensi Online</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
+  <div id="monthlyAlfaModal" class="hidden fixed inset-0 z-[1200] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
+      <div class="mx-auto mb-3 w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">Pemberitahuan Absensi Bulanan</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Bulan ini (<span id="monthlyAlfaMonth" class="font-semibold"></span>) Anda terindikasi memiliki
+        <strong id="monthlyAlfaCount" class="text-rose-600 text-lg">0</strong> hari ALFA.
+        Mohon perbaiki kedisiplinan absensinya.
+      </p>
+      <button id="btnAcknowledgeMonthlyAlfa" onclick="acknowledgeMonthlyAlfaNotice()" class="mt-5 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold py-3">
+        OK, Saya Mengerti
+      </button>
+    </div>
+  </div>
+
   <script>
     tailwind.config = {
       theme: { 
@@ -480,10 +497,48 @@
       });
 
       startClock();
+      checkMonthlyAlfaNotice();
       loadAttendanceSettings();
       switchMainTab('absen');
       initPortalGPS();
       loadGlobalAppLogo();
+    }
+
+    function checkMonthlyAlfaNotice() {
+      if (!currentUser || String(currentUser.role || '').toLowerCase() !== 'karyawan') return;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.success || !res.show) return;
+          document.getElementById('monthlyAlfaCount').innerText = res.count;
+          document.getElementById('monthlyAlfaMonth').innerText = res.month;
+          document.getElementById('monthlyAlfaModal').classList.remove('hidden');
+        })
+        .withFailureHandler(err => console.warn('Gagal memeriksa notifikasi ALFA bulanan:', err))
+        .getMonthlyAlfaNotice(currentUser.sessionToken);
+    }
+
+    function acknowledgeMonthlyAlfaNotice() {
+      if (!currentUser || !currentUser.sessionToken) return;
+      const btn = document.getElementById('btnAcknowledgeMonthlyAlfa');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+      const monthKey = document.getElementById('monthlyAlfaMonth').innerText;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerText = 'OK, Saya Mengerti';
+          if (res && res.success) {
+            document.getElementById('monthlyAlfaModal').classList.add('hidden');
+          } else {
+            showAlert((res && res.message) || 'Konfirmasi notifikasi gagal disimpan.', 'danger');
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerText = 'OK, Saya Mengerti';
+          showAlert('Tidak dapat menyimpan konfirmasi. Periksa koneksi internet.', 'danger');
+        })
+        .acknowledgeMonthlyAlfaNotice(currentUser.sessionToken, monthKey);
     }
 
     function logout() {
