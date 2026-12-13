@@ -1,7 +1,8 @@
 // Fitur tambahan Absensi Online. File ini satu project dengan Code.gs.
 function getSessionUser_(token) {
   if (!token) return null;
-  var raw=CacheService.getScriptCache().get("ABS_SESSION_"+String(token));
+  // Sesi persisten sampai pengguna menekan tombol Keluar.
+  var raw=PropertiesService.getScriptProperties().getProperty("ABS_SESSION_"+String(token));
   if (!raw) return null;
   var session=JSON.parse(raw), sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Karyawan");
   if (!sh) return null;
