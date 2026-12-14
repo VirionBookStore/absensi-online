@@ -18,8 +18,8 @@ function doPost(e) {
     switch (action) {
       case "loginUser": result = loginUser(payload.username, payload.password); break;
       case "logoutUser": result = logoutUser(payload.sessionToken); break;
-      case "getMonthlyAlfaNotice": result = getMonthlyAlfaNotice(payload.sessionToken); break;
-      case "acknowledgeMonthlyAlfaNotice": result = acknowledgeMonthlyAlfaNotice(payload.sessionToken, payload.monthKey); break;
+      case "getMonthlyAlfaNotice": result = getMonthlyAlfaNotice(payload.sessionToken, payload.phase); break;
+      case "acknowledgeMonthlyAlfaNotice": result = acknowledgeMonthlyAlfaNotice(payload.sessionToken, payload.monthKey, payload.phase); break;
       case "getAppSettings": result = getAppSettings(); break;
       case "getTodayStatus": result = getTodayStatus(actor.id); break;
       case "getCabangList": result = getCabangList(); break;
