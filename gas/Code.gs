@@ -835,7 +835,10 @@ function getAttendancePhoto(absensiId, actor) {
 function overrideAttendanceStatus(payload, sessionToken) {
   var actor = getSessionUser_(sessionToken);
   if (!actor) return { success: false, message: "Sesi berakhir. Silakan login kembali." };
-  requireRole_(actor, ["owner"]);
+  var actorRole = String(actor.role || "").toLowerCase();
+  if (["owner", "admin"].indexOf(actorRole) === -1) {
+    return { success: false, message: "Akses ditolak. Hanya Admin atau Owner yang dapat mengubah status ALFA." };
+  }
   var reason = String(payload.reason || "").trim();
   if (!reason) return { success: false, message: "Alasan perubahan wajib diisi." };
 
@@ -855,6 +858,9 @@ function overrideAttendanceStatus(payload, sessionToken) {
 
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][colId - 1]) === String(payload.absensiId)) {
+      if (actorRole === "admin" && String(data[i][6]) !== String(actor.cabangId)) {
+        return { success: false, message: "Admin hanya dapat mengubah status absensi karyawan di cabangnya." };
+      }
       var oldStatus = String(data[i][colStatus - 1] || "HADIR");
       if (!data[i][colStatusAsli - 1]) {
         schema.sheet.getRange(i + 1, colStatusAsli).setValue(oldStatus);
