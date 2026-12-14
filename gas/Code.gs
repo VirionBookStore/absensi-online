@@ -254,10 +254,13 @@ function loginUser(username, password) {
 
 
 // --- NOTIFIKASI INDIKASI ALFA BULANAN UNTUK KARYAWAN ---
-function getMonthlyAlfaNotice(sessionToken) {
+function getMonthlyAlfaNotice(sessionToken, phase) {
   var actor = getSessionUser_(sessionToken);
   if (!actor) return { success: false, show: false, code: "SESSION_EXPIRED" };
   if (String(actor.role).toLowerCase() !== "karyawan") return { success: true, show: false };
+
+  phase = String(phase || "PAGI").toUpperCase();
+  if (phase !== "PAGI" && phase !== "PULANG") phase = "PAGI";
 
   var schema = ensureAttendanceSchema_();
   var data = schema.sheet.getDataRange().getValues();
@@ -271,38 +274,41 @@ function getMonthlyAlfaNotice(sessionToken) {
 
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][colUser]) !== String(actor.id)) continue;
-    // Hanya status akhir ALFA; status turunan seperti ALFA (FAKE GPS)
-    // dan ALFA (DILUAR RADIUS) juga dihitung.
     var status = String(data[i][colStatus] || "").trim().toUpperCase();
     if (status !== "ALFA" && status.indexOf("ALFA ") !== 0 && status.indexOf("ALFA(") !== 0) continue;
-
     var rawDate = data[i][colTanggal];
     var dateKey = rawDate instanceof Date
       ? Utilities.formatDate(rawDate, tz, "yyyy-MM-dd")
       : String(rawDate || "").trim().substring(0, 10);
-
-    // Satu hari hanya dihitung sekali walau MASUK dan PULANG sama-sama ALFA.
     if (dateKey.indexOf(monthPrefix) === 0) alfaDates[dateKey] = true;
   }
 
   var alfaDateList = Object.keys(alfaDates).sort();
-  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + monthKey;
+  var phaseKey = phase === "PULANG" ? "SORE" : "PAGI";
+  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + monthKey + "_" + phaseKey;
   var props = PropertiesService.getScriptProperties();
   var acknowledged = [];
-  try { acknowledged = JSON.parse(props.getProperty(ackKey) || "[]"); } catch (e) { acknowledged = []; }
+  try {
+    var rawAck = props.getProperty(ackKey);
+    // Migrasi konfirmasi lama ke fase PAGI saja, supaya tidak mengganggu pengingat sore.
+    if (rawAck === null && phaseKey === "PAGI") rawAck = props.getProperty("ABS_ALFA_ACK_" + String(actor.id) + "_" + monthKey);
+    acknowledged = JSON.parse(rawAck || "[]");
+  } catch (e) { acknowledged = []; }
+
   var acknowledgedMap = {};
   acknowledged.forEach(function(d) { acknowledgedMap[String(d)] = true; });
-  var hasNewAlfa = alfaDateList.some(function(d) { return !acknowledgedMap[d]; });
+  var hasUnacknowledgedAlfa = alfaDateList.some(function(d) { return !acknowledgedMap[d]; });
 
   return {
     success: true,
-    show: alfaDateList.length > 0 && hasNewAlfa,
+    show: alfaDateList.length > 0 && hasUnacknowledgedAlfa,
     count: alfaDateList.length,
-    month: monthKey
+    month: monthKey,
+    phase: phase
   };
 }
 
-function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey) {
+function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey, phase) {
   var actor = getSessionUser_(sessionToken);
   if (!actor) return { success: false, code: "SESSION_EXPIRED", message: "Sesi berakhir. Silakan login kembali." };
   if (String(actor.role).toLowerCase() !== "karyawan") {
@@ -313,6 +319,9 @@ function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey) {
   if (String(monthKey) !== currentMonth) {
     return { success: false, message: "Periode notifikasi sudah tidak berlaku." };
   }
+
+  phase = String(phase || "PAGI").toUpperCase();
+  if (phase !== "PAGI" && phase !== "PULANG") phase = "PAGI";
 
   var schema = ensureAttendanceSchema_();
   var data = schema.sheet.getDataRange().getValues();
@@ -333,9 +342,10 @@ function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey) {
     if (dateKey.indexOf(prefix) === 0) dates[dateKey] = true;
   }
 
-  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + currentMonth;
+  var phaseKey = phase === "PULANG" ? "SORE" : "PAGI";
+  var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + currentMonth + "_" + phaseKey;
   PropertiesService.getScriptProperties().setProperty(ackKey, JSON.stringify(Object.keys(dates).sort()));
-  return { success: true, message: "Notifikasi sudah dikonfirmasi." };
+  return { success: true, message: "Notifikasi fase " + phaseKey + " sudah dikonfirmasi." };
 }
 
 function getTodayStatus(userId) {
