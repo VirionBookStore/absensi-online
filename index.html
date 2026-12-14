@@ -546,7 +546,7 @@
       // Kegagalan jaringan tidak boleh menahan pengguna di layar aplikasi.
       if (currentUser && currentUser.sessionToken) {
         google.script.run.withFailureHandler(err => console.warn('Pencabutan sesi server gagal:', err))
-          .logoutUser();
+          .logoutUser(currentUser.sessionToken);
       }
       localStorage.removeItem('absensi_session');
       currentUser = null;
