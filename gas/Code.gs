@@ -18,6 +18,8 @@ function doPost(e) {
     switch (action) {
       case "loginUser": result = loginUser(payload.username, payload.password); break;
       case "logoutUser": result = logoutUser(payload.sessionToken); break;
+      case "getMonthlyAlfaNotice": result = getMonthlyAlfaNotice(payload.sessionToken); break;
+      case "acknowledgeMonthlyAlfaNotice": result = acknowledgeMonthlyAlfaNotice(payload.sessionToken, payload.monthKey); break;
       case "getAppSettings": result = getAppSettings(); break;
       case "getTodayStatus": result = getTodayStatus(actor.id); break;
       case "getCabangList": result = getCabangList(); break;
@@ -34,7 +36,7 @@ function doPost(e) {
       case "saveAttendanceSettings": requireRole_(actor, ["owner"]); result = saveAttendanceSettings(payload, actor); break;
       case "overrideAttendanceStatus": requireRole_(actor, ["owner"]); result = overrideAttendanceStatus(payload, actor); break;
       case "saveAttendanceNote": requireRole_(actor, ["owner", "admin"]); result = saveAttendanceNote(payload, actor); break;
-      case "getAttendancePhoto": requireRole_(actor, ["owner"]); result = getAttendancePhoto(payload.absensiId); break;
+      case "getAttendancePhoto": requireRole_(actor, ["owner"]); result = getAttendancePhoto(payload.absensiId, actor); break;
       default: result = { success: false, message: "Aksi backend tidak ditemukan: " + action };
     }
     return jsonOutput_(result);
@@ -48,27 +50,72 @@ function jsonOutput_(obj) {
 }
 
 // --- HELPER SESSION, ROLE & SCHEMA ---
+function cleanupExpiredAbsensiSessions_() {
+  var props = PropertiesService.getScriptProperties();
+  var all = props.getProperties();
+  var now = Date.now();
+  var maxAge = 30 * 24 * 60 * 60 * 1000;
+  Object.keys(all).forEach(function(key) {
+    if (key.indexOf("ABS_SESSION_") !== 0) return;
+    try {
+      var session = JSON.parse(all[key]);
+      if (!session.createdAt || now - Number(session.createdAt) > maxAge) {
+        props.deleteProperty(key);
+      }
+    } catch (e) {
+      props.deleteProperty(key);
+    }
+  });
+}
+
 function logoutUser(token) {
   if (token) {
-    PropertiesService.getScriptProperties().deleteProperty("ABS_SESSION_" + String(token));
-    CacheService.getScriptCache().remove("ABS_SESSION_" + String(token));
+    var key = "ABS_SESSION_" + String(token);
+    PropertiesService.getScriptProperties().deleteProperty(key);
+    CacheService.getScriptCache().remove(key);
   }
   return { success: true, message: "Logout berhasil." };
 }
 
 function getSessionUser_(token) {
   if (!token) return null;
-  // Sesi bertahan sampai tombol Keluar ditekan; tidak memakai TTL CacheService.
-  var cacheKey = "ABS_SESSION_" + token;
+  var key = "ABS_SESSION_" + String(token);
   var props = PropertiesService.getScriptProperties();
-  var cached = props.getProperty(cacheKey);
-  // Migrasikan sesi lama dari CacheService agar pengguna tidak dipaksa login ulang setelah update.
-  if (!cached) {
-    cached = CacheService.getScriptCache().get(cacheKey);
-    if (cached) props.setProperty(cacheKey, cached);
+  var raw = props.getProperty(key);
+
+  // Migrasi sesi lama dari CacheService; sesi lama diberi masa berlaku 30 hari
+  // sejak pertama kali berhasil dimigrasikan.
+  if (!raw) {
+    raw = CacheService.getScriptCache().get(key);
+    if (raw) {
+      try {
+        var legacy = JSON.parse(raw);
+        if (!legacy.createdAt) legacy.createdAt = Date.now();
+        raw = JSON.stringify(legacy);
+        props.setProperty(key, raw);
+      } catch (e) {
+        return null;
+      }
+    }
   }
-  if (!cached) return null;
-  var parsed = JSON.parse(cached);
+  if (!raw) return null;
+
+  var parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    props.deleteProperty(key);
+    return null;
+  }
+
+  var createdAt = Number(parsed.createdAt || 0);
+  var maxAge = 30 * 24 * 60 * 60 * 1000;
+  if (!createdAt || Date.now() - createdAt >= maxAge) {
+    props.deleteProperty(key);
+    CacheService.getScriptCache().remove(key);
+    return null;
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Karyawan");
   if (!sheet) return null;
@@ -88,7 +135,6 @@ function getSessionUser_(token) {
   }
   return null;
 }
-
 function requireRole_(actor, allowedRoles) {
   if (!actor || allowedRoles.indexOf(String(actor.role).toLowerCase()) === -1) {
     throw new Error("Akses ditolak untuk role Anda.");
@@ -106,7 +152,8 @@ function ensureAttendanceSchema_() {
     "ID_Absensi", "Tanggal", "Jam", "ID_Karyawan", "Nama_Karyawan", "Tipe_Absen",
     "ID_Cabang", "Nama_Cabang", "Pendapatan_Sales_Cash", "Jarak_Meter", "Akurasi_GPS_Meter",
     "Deteksi_Fake_GPS", "Status_Absensi", "Latitude", "Longitude", "Link_Maps",
-    "Catatan", "Drive_File_ID", "Link_Foto_Drive", "Alasan_Status"
+    "Catatan", "Drive_File_ID", "Link_Foto_Drive", "Alasan_Status",
+    "Status_Asli", "Diubah_Oleh", "Waktu_Diubah"
   ];
   var lastCol = sheet.getLastColumn();
   var currentHeaders = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
@@ -179,8 +226,12 @@ function loginUser(username, password) {
       var dbStatus = String(data[i][7] || 'Aktif').trim();
       if (dbUser === inputUser && dbPass === inputPass) {
         if (dbStatus.toLowerCase() !== "aktif") return { success: false, message: "Akun Anda saat ini tidak aktif." };
+        cleanupExpiredAbsensiSessions_();
         var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
-        PropertiesService.getScriptProperties().setProperty("ABS_SESSION_" + token, JSON.stringify({ userId: String(data[i][0]) }));
+        PropertiesService.getScriptProperties().setProperty(
+          "ABS_SESSION_" + token,
+          JSON.stringify({ userId: String(data[i][0]), createdAt: Date.now() })
+        );
         return {
           success: true,
           user: {
@@ -201,6 +252,7 @@ function loginUser(username, password) {
   }
 }
 
+
 // --- NOTIFIKASI INDIKASI ALFA BULANAN UNTUK KARYAWAN ---
 function getMonthlyAlfaNotice(sessionToken) {
   var actor = getSessionUser_(sessionToken);
@@ -210,8 +262,7 @@ function getMonthlyAlfaNotice(sessionToken) {
   var schema = ensureAttendanceSchema_();
   var data = schema.sheet.getDataRange().getValues();
   var tz = Session.getScriptTimeZone();
-  var now = new Date();
-  var monthKey = Utilities.formatDate(now, tz, "yyyy-MM");
+  var monthKey = Utilities.formatDate(new Date(), tz, "yyyy-MM");
   var monthPrefix = monthKey + "-";
   var colTanggal = headerCol_(schema.headers, "Tanggal") - 1;
   var colUser = headerCol_(schema.headers, "ID_Karyawan") - 1;
@@ -220,24 +271,33 @@ function getMonthlyAlfaNotice(sessionToken) {
 
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][colUser]) !== String(actor.id)) continue;
-    if (String(data[i][colStatus] || "").trim().toUpperCase() !== "ALFA") continue;
+    // Hanya status akhir ALFA; status turunan seperti ALFA (FAKE GPS)
+    // dan ALFA (DILUAR RADIUS) juga dihitung.
+    var status = String(data[i][colStatus] || "").trim().toUpperCase();
+    if (status !== "ALFA" && status.indexOf("ALFA ") !== 0 && status.indexOf("ALFA(") !== 0) continue;
 
     var rawDate = data[i][colTanggal];
     var dateKey = rawDate instanceof Date
       ? Utilities.formatDate(rawDate, tz, "yyyy-MM-dd")
       : String(rawDate || "").trim().substring(0, 10);
 
-    // Hitung satu kali per tanggal, meskipun ada baris MASUK dan PULANG.
+    // Satu hari hanya dihitung sekali walau MASUK dan PULANG sama-sama ALFA.
     if (dateKey.indexOf(monthPrefix) === 0) alfaDates[dateKey] = true;
   }
 
-  var totalAlfa = Object.keys(alfaDates).length;
+  var alfaDateList = Object.keys(alfaDates).sort();
   var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + monthKey;
-  var acknowledgedCount = Number(PropertiesService.getScriptProperties().getProperty(ackKey) || 0);
+  var props = PropertiesService.getScriptProperties();
+  var acknowledged = [];
+  try { acknowledged = JSON.parse(props.getProperty(ackKey) || "[]"); } catch (e) { acknowledged = []; }
+  var acknowledgedMap = {};
+  acknowledged.forEach(function(d) { acknowledgedMap[String(d)] = true; });
+  var hasNewAlfa = alfaDateList.some(function(d) { return !acknowledgedMap[d]; });
+
   return {
     success: true,
-    show: totalAlfa > 0 && totalAlfa > acknowledgedCount,
-    count: totalAlfa,
+    show: alfaDateList.length > 0 && hasNewAlfa,
+    count: alfaDateList.length,
     month: monthKey
   };
 }
@@ -254,10 +314,27 @@ function acknowledgeMonthlyAlfaNotice(sessionToken, monthKey) {
     return { success: false, message: "Periode notifikasi sudah tidak berlaku." };
   }
 
-  var notice = getMonthlyAlfaNotice(sessionToken);
-  if (!notice.success) return notice;
+  var schema = ensureAttendanceSchema_();
+  var data = schema.sheet.getDataRange().getValues();
+  var tz = Session.getScriptTimeZone();
+  var prefix = currentMonth + "-";
+  var dateCol = headerCol_(schema.headers, "Tanggal") - 1;
+  var userCol = headerCol_(schema.headers, "ID_Karyawan") - 1;
+  var statusCol = headerCol_(schema.headers, "Status_Absensi") - 1;
+  var dates = {};
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][userCol]) !== String(actor.id)) continue;
+    var status = String(data[i][statusCol] || "").trim().toUpperCase();
+    if (status !== "ALFA" && status.indexOf("ALFA ") !== 0 && status.indexOf("ALFA(") !== 0) continue;
+    var rawDate = data[i][dateCol];
+    var dateKey = rawDate instanceof Date
+      ? Utilities.formatDate(rawDate, tz, "yyyy-MM-dd")
+      : String(rawDate || "").trim().substring(0, 10);
+    if (dateKey.indexOf(prefix) === 0) dates[dateKey] = true;
+  }
+
   var ackKey = "ABS_ALFA_ACK_" + String(actor.id) + "_" + currentMonth;
-  PropertiesService.getScriptProperties().setProperty(ackKey, String(notice.count || 0));
+  PropertiesService.getScriptProperties().setProperty(ackKey, JSON.stringify(Object.keys(dates).sort()));
   return { success: true, message: "Notifikasi sudah dikonfirmasi." };
 }
 
@@ -318,13 +395,26 @@ function submitAbsensi(payload, actor) {
       break;
     }
   }
-  var requirePhotoPulang = (payload.tipe === "PULANG") && (getSettingValue_("REQUIRE_PHOTO_PULANG", "TIDAK") === "YA");
+ var requirePhotoPulang = (payload.tipe === "PULANG") && (getSettingValue_("REQUIRE_PHOTO_PULANG", "TIDAK") === "YA");
   if ((photoRequiredUser || requirePhotoPulang) && !payload.photoData) {
     return {
       success: false,
       status: "REJECTED",
-      message: requirePhotoPulang ? "Foto wajib diambil sebelum absen PULANG." : "Foto wajib diambil sebelum mengirim absensi."
+      message: requirePhotoPulang ? "Foto wajib diambil langsung saat absen PULANG." : "Foto wajib diambil langsung saat mengirim absensi."
     };
+  }
+
+  // Validasi anti-curang: foto tidak boleh lebih lama dari 90 detik sebelum dikirim
+  if (payload.photoData) {
+    var capturedMs = Number(payload.photoCapturedAt || 0);
+    var serverNowMs = new Date().getTime();
+    if (!capturedMs || Math.abs(serverNowMs - capturedMs) > 90000) {
+      return {
+        success: false,
+        status: "REJECTED",
+        message: "Waktu foto sudah kadaluarsa (>1 menit). Silakan ambil foto ulang secara langsung!"
+      };
+    }
   }
 
   var now = new Date();
@@ -683,50 +773,119 @@ function saveAttendancePhoto_(base64DataUrl, actor, tipe, now) {
   }
 }
 
-function getAttendancePhoto(absensiId) {
+function getAttendancePhoto(absensiId, actor) {
+  if (!actor || String(actor.role || "").toLowerCase() !== "owner") {
+    return { success: false, message: "Hanya Owner yang dapat melihat foto absensi." };
+  }
   var schema = ensureAttendanceSchema_();
-  var data = schema.sheet.getDataRange().getValues();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Absensi");
+  if (!sheet) return { success: false, message: "Sheet Absensi tidak ditemukan." };
+  var data = sheet.getDataRange().getValues();
   var colFileId = headerCol_(schema.headers, "Drive_File_ID") - 1;
+  var colLinkUrl = headerCol_(schema.headers, "Link_Foto_Drive") - 1;
+
   for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(absensiId)) {
-      var fileId = String(data[i][colFileId] || "").trim();
-      if (!fileId) return { success: false, message: "Foto tidak ditemukan." };
-      var file = DriveApp.getFileById(fileId);
-      var blob = file.getBlob();
-      return {
-        success: true,
-        mimeType: blob.getContentType(),
-        data: Utilities.base64Encode(blob.getBytes())
-      };
+    if (String(data[i][0]).trim() === String(absensiId).trim()) {
+      var rawVal = String(data[i][colFileId] || "").trim() || String(data[i][colLinkUrl] || "").trim();
+      // Cari di seluruh kolom baris tersebut jika masih tersimpan di kolom lain
+      if (!rawVal) {
+        for (var c = 15; c < data[i].length; c++) {
+          var cell = String(data[i][c] || "").trim();
+          if (cell.indexOf("drive.google.com") !== -1 || /^[a-zA-Z0-9_-]{25,}$/.test(cell)) {
+            rawVal = cell;
+            break;
+          }
+        }
+      }
+      if (!rawVal) return { success: false, message: "Absensi ini tidak memiliki foto." };
+
+      // Ekstrak File ID murni walaupun yang tersimpan berupa URL penuh
+      var fileId = rawVal;
+      var matchUrl = rawVal.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawVal.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (matchUrl && matchUrl[1]) fileId = matchUrl[1];
+
+      try {
+        var file = DriveApp.getFileById(fileId);
+        var blob = file.getBlob();
+        return {
+          success: true,
+          mimeType: blob.getContentType(),
+          data: Utilities.base64Encode(blob.getBytes()),
+          fileUrl: file.getUrl()
+        };
+      } catch (e) {
+        return { success: false, message: "Gagal mengambil file dari Drive: " + e.message };
+      }
     }
   }
   return { success: false, message: "Data absensi tidak ditemukan." };
 }
 
-function overrideAttendanceStatus(payload, actor) {
+function overrideAttendanceStatus(payload, sessionToken) {
+  var actor = getSessionUser_(sessionToken);
+  if (!actor) return { success: false, message: "Sesi berakhir. Silakan login kembali." };
+  requireRole_(actor, ["owner"]);
+  var reason = String(payload.reason || "").trim();
+  if (!reason) return { success: false, message: "Alasan perubahan wajib diisi." };
+
   var schema = ensureAttendanceSchema_();
   var data = schema.sheet.getDataRange().getValues();
+  var colId = headerCol_(schema.headers, "ID_Absensi");
   var colStatus = headerCol_(schema.headers, "Status_Absensi");
   var colAlasan = headerCol_(schema.headers, "Alasan_Status");
+  var colStatusAsli = headerCol_(schema.headers, "Status_Asli");
+  var colDiubahOleh = headerCol_(schema.headers, "Diubah_Oleh");
+  var colWaktuDiubah = headerCol_(schema.headers, "Waktu_Diubah");
+
+  var newStatus = String(payload.status || "ALFA").trim().toUpperCase();
+  if (["HADIR", "ALFA"].indexOf(newStatus) === -1) {
+    return { success: false, message: "Status tujuan tidak valid." };
+  }
+
   for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(payload.absensiId)) {
-      schema.sheet.getRange(i + 1, colStatus).setValue(payload.status || "ALFA");
-      schema.sheet.getRange(i + 1, colAlasan).setValue(payload.reason || "");
-      return { success: true, message: "Status absensi diperbarui menjadi " + (payload.status || "ALFA") };
+    if (String(data[i][colId - 1]) === String(payload.absensiId)) {
+      var oldStatus = String(data[i][colStatus - 1] || "HADIR");
+      if (!data[i][colStatusAsli - 1]) {
+        schema.sheet.getRange(i + 1, colStatusAsli).setValue(oldStatus);
+      }
+      schema.sheet.getRange(i + 1, colStatus).setValue(newStatus);
+      schema.sheet.getRange(i + 1, colAlasan).setValue(reason);
+      schema.sheet.getRange(i + 1, colDiubahOleh).setValue(actor.nama + " (" + actor.id + ")");
+      schema.sheet.getRange(i + 1, colWaktuDiubah).setValue(new Date());
+
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var audit = ss.getSheetByName("Audit_Absensi");
+      if (!audit) {
+        audit = ss.insertSheet("Audit_Absensi");
+        audit.appendRow(["ID_Absensi", "Status_Sebelumnya", "Status_Baru", "Alasan", "Diubah_Oleh", "Waktu"]);
+      }
+      audit.appendRow([payload.absensiId, oldStatus, newStatus, reason, actor.nama + " (" + actor.id + ")", new Date()]);
+      return { success: true, message: "Status absensi berhasil diperbarui menjadi " + newStatus };
     }
   }
   return { success: false, message: "Data absensi tidak ditemukan." };
 }
-
 function saveAttendanceNote(payload, actor) {
   var schema = ensureAttendanceSchema_();
   var data = schema.sheet.getDataRange().getValues();
+  var colId = headerCol_(schema.headers, "ID_Absensi");
   var colCatatan = headerCol_(schema.headers, "Catatan");
   for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(payload.absensiId)) {
-      schema.sheet.getRange(i + 1, colCatatan).setValue(payload.note || "");
+    if (String(data[i][colId - 1]) === String(payload.absensiId)) {
+      if (actor && String(actor.role).toLowerCase() === "admin" &&
+          String(data[i][6]) !== String(actor.cabangId)) {
+        return { success: false, message: "Admin hanya dapat mengubah catatan absensi cabangnya." };
+      }
+      schema.sheet.getRange(i + 1, colCatatan).setValue(String(payload.note || "").trim());
       return { success: true, message: "Catatan berhasil disimpan." };
     }
   }
   return { success: false, message: "Data absensi tidak ditemukan." };
+}
+
+function testDrivePermission() {
+  var folders = DriveApp.getFoldersByName("Foto_Absensi_Gravion");
+  var f = folders.hasNext() ? folders.next() : DriveApp.createFolder("Foto_Absensi_Gravion");
+  Logger.log("Folder Drive OK: " + f.getUrl());
 }
