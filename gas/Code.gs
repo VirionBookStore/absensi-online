@@ -34,7 +34,7 @@ function doPost(e) {
       case "saveAppSettings": requireRole_(actor, ["owner", "admin"]); result = saveAppSettings(payload.logoUrl); break;
       case "getAttendanceSettings": result = getAttendanceSettings(actor); break;
       case "saveAttendanceSettings": requireRole_(actor, ["owner"]); result = saveAttendanceSettings(payload, actor); break;
-      case "overrideAttendanceStatus": requireRole_(actor, ["owner"]); result = overrideAttendanceStatus(payload, actor); break;
+      case "overrideAttendanceStatus": requireRole_(actor, ["owner", "admin"]); result = overrideAttendanceStatus(payload, actor); break;
       case "saveAttendanceNote": requireRole_(actor, ["owner", "admin"]); result = saveAttendanceNote(payload, actor); break;
       case "getAttendancePhoto": requireRole_(actor, ["owner"]); result = getAttendancePhoto(payload.absensiId, actor); break;
       default: result = { success: false, message: "Aksi backend tidak ditemukan: " + action };
