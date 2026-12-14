@@ -939,7 +939,7 @@
       const reason = prompt('Alasan perubahan status menjadi ALFA:', defaultReason);
       if (reason === null) return;
       if (!reason.trim()) return showAlert('Alasan wajib diisi.', 'warning');
-      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).overrideAttendanceStatus({ absensiId: absensiId, status: 'ALFA', reason: reason.trim() });
+      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).overrideAttendanceStatus({ absensiId: absensiId, status: 'ALFA', reason: reason.trim() }, currentUser.sessionToken);
     }
 
     function simpanCatatanAbsen(absensiId) {
@@ -1222,7 +1222,8 @@
           const reason = l.alasanStatus ? '<div class="text-[9px] text-rose-600 mt-1">Keterangan SISTEM: '+l.alasanStatus+'</div>' : '';
           const note = l.catatan ? '<div class="text-[9px] text-slate-500 mt-1">Catatan: '+l.catatan+'</div>' : '';
           const isOwner = userRoleLower === 'owner';
-          const actions = (isOwner ? '<button type="button" onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
+          const canEditStatus = isOwner || userRoleLower === 'admin';
+          const actions = (canEditStatus ? '<button type="button" onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
             ((isOwner || userRoleLower==='admin') ? '<button type="button" onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
             ((isOwner && l.hasPhoto) ? '<button type="button" onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
           tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr><tr class="border-b border-slate-100"><td colspan="5" class="px-2 pb-2">${reason}${note}<div>${actions}</div></td></tr>`;
