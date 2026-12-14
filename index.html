@@ -6,23 +6,6 @@
   <title>Gravion Absensi Online</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
-  <div id="monthlyAlfaModal" class="hidden fixed inset-0 z-[1200] bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
-      <div class="mx-auto mb-3 w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
-      </div>
-      <h3 class="text-lg font-extrabold text-slate-800 mb-2">Pemberitahuan Absensi Bulanan</h3>
-      <p class="text-sm text-slate-600 leading-relaxed">
-        Bulan ini (<span id="monthlyAlfaMonth" class="font-semibold"></span>) Anda terindikasi memiliki
-        <strong id="monthlyAlfaCount" class="text-rose-600 text-lg">0</strong> hari ALFA.
-        Mohon perbaiki kedisiplinan absensinya.
-      </p>
-      <button id="btnAcknowledgeMonthlyAlfa" onclick="acknowledgeMonthlyAlfaNotice()" class="mt-5 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold py-3">
-        OK, Saya Mengerti
-      </button>
-    </div>
-  </div>
-
   <script>
     tailwind.config = {
       theme: { 
@@ -52,7 +35,9 @@
     #map { height: 220px; width: 100%; border-radius: 1rem; z-index: 1; }
     .touch-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }\n    .pb-safe { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }\n    .bottom-nav-safe { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+    .bottom-nav-safe { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
     
     .clock-circle {
       width: 200px; height: 200px;
@@ -80,6 +65,26 @@
     <div id="alertText" class="flex-1 font-semibold leading-snug"></div>
   </div>
 
+
+  <!-- Notifikasi ALFA Bulanan (khusus karyawan) -->
+  <div id="monthlyAlfaModal" class="hidden fixed inset-0 z-[1200] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
+      <div class="mx-auto mb-3 w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">Pemberitahuan Absensi Bulanan</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Bulan ini Anda terindikasi memiliki
+        <strong id="monthlyAlfaCount" class="text-rose-600 text-lg">0</strong> hari ALFA.
+        Mohon perbaiki kedisiplinan absensinya.
+      </p>
+      <div id="monthlyAlfaMonth" class="hidden"></div>
+      <button id="btnAcknowledgeMonthlyAlfa" onclick="acknowledgeMonthlyAlfaNotice()" class="mt-5 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold py-3">
+        OK, Saya Mengerti
+      </button>
+    </div>
+  </div>
+
   <!-- Login Section -->
   <div id="loginSection" class="absolute inset-0 z-50 flex items-center justify-center p-6 bg-white overflow-y-auto">
     <div class="w-full max-w-sm space-y-8">
@@ -88,7 +93,7 @@
         <h2 class="text-2xl font-extrabold text-slate-800">Gravion Absen</h2>
         <p class="text-sm text-slate-500 mt-1">Silakan masuk ke akun Anda</p>
       </div>
-      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+      <form id="loginForm" onsubmit="handleLogin(event); return false;" class="space-y-5">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Username</label>
           <div class="relative"><span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-user"></i></span><input type="text" id="loginUsername" required class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" placeholder="Masukkan username"></div>
@@ -97,7 +102,7 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Password</label>
           <div class="relative"><span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-key"></i></span><input type="password" id="loginPassword" required class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" placeholder="••••••••"></div>
         </div>
-        <button type="submit" id="btnLogin" class="touch-btn w-full bg-brand-800 hover:bg-brand-900 text-white font-bold py-4 rounded-xl text-sm shadow-lg transition flex items-center justify-center">Masuk Sekarang <i class="fa-solid fa-arrow-right ml-2"></i></button>
+        <button type="button" onclick="handleLogin(event)" id="btnLogin" class="touch-btn w-full bg-brand-800 hover:bg-brand-900 text-white font-bold py-4 rounded-xl text-sm shadow-lg transition flex items-center justify-center">Masuk Sekarang <i class="fa-solid fa-arrow-right ml-2"></i></button>
       </form>
     </div>
   </div>
@@ -118,7 +123,7 @@
             <div id="userRoleBadge" class="text-[10px] text-brand-200 capitalize leading-tight">Role</div>
           </div>
           <div id="userProfileInitials" class="w-9 h-9 bg-white text-brand-800 rounded-full flex items-center justify-center font-extrabold text-sm shadow-sm border-2 border-brand-500/50">U</div>
-          <button onclick="logout()" class="text-white/80 hover:text-white transition p-1.5" title="Keluar Akun"><i class="fa-solid fa-right-from-bracket text-base"></i></button>
+          <button type="button" onclick="logout()" class="text-white/80 hover:text-white transition p-1.5" title="Keluar Akun"><i class="fa-solid fa-right-from-bracket text-base"></i></button>
         </div>
       </div>
     </header>
@@ -157,10 +162,10 @@
         </div>
 
         <div class="px-2 pt-1 space-y-2">
-          <input id="attendancePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAttendancePhotoSelect(event)">
-          <button type="button" onclick="document.getElementById('attendancePhotoInput').click()" class="touch-btn w-full bg-white text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs shadow-sm"><i class="fa-solid fa-camera mr-2"></i>Ambil Foto Absensi <span id="photoRequiredLabel" class="text-rose-500"></span></button>
-          <div id="attendancePhotoPreview" class="hidden text-center text-[10px] text-emerald-600 font-bold"><i class="fa-solid fa-check-circle mr-1"></i>Foto siap dikirim</div>
-          <button id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
+          <div id="photoPolicyInfo" class="text-center text-[11px] font-bold text-slate-500">
+            <i class="fa-solid fa-camera text-brand-500 mr-1"></i><span id="photoRequiredLabel">Kamera otomatis aktif saat absen</span>
+          </div>
+          <button type="button" id="btnMainAbsen" onclick="handleMainAbsenAction()" class="touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2">
             <i class="fa-solid fa-fingerprint text-xl"></i>
             <span id="btnMainAbsenText" class="tracking-wide text-base">CHECK-IN</span>
           </button>
@@ -169,7 +174,7 @@
         <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
            <div class="flex items-center justify-between mb-2 px-1">
              <span class="text-xs font-bold text-slate-700">Peta Lokasi</span>
-             <button onclick="refreshGPSLocation()" class="touch-btn text-[10px] font-bold text-brand-500 bg-brand-50 px-2 py-1 rounded border border-brand-200"><i class="fa-solid fa-rotate mr-1"></i>Refresh GPS</button>
+             <button type="button" onclick="refreshGPSLocation()" class="touch-btn text-[10px] font-bold text-brand-500 bg-brand-50 px-2 py-1 rounded border border-brand-200"><i class="fa-solid fa-rotate mr-1"></i>Refresh GPS</button>
            </div>
            <div id="map"></div>
         </div>
@@ -180,9 +185,9 @@
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <h3 class="font-extrabold text-sm text-slate-800">Jadwal Kerja</h3>
           <div class="flex items-center space-x-1.5">
-            <button onclick="changeScheduleWeek(-7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200"><i class="fa-solid fa-chevron-left mr-1"></i>Minggu Lalu</button>
-            <button onclick="changeScheduleWeek(7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200">Minggu Depan<i class="fa-solid fa-chevron-right ml-1"></i></button>
-            <button id="btnSaveSchedule" onclick="saveJadwalChanges()" class="hidden touch-btn bg-brand-600 hover:bg-brand-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold shadow ml-1"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+            <button type="button" onclick="changeScheduleWeek(-7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200"><i class="fa-solid fa-chevron-left mr-1"></i>Minggu Lalu</button>
+            <button type="button" onclick="changeScheduleWeek(7)" class="touch-btn bg-slate-100 text-slate-600 px-2.5 py-1 rounded border border-slate-200 text-[10px] font-bold hover:bg-slate-200">Minggu Depan<i class="fa-solid fa-chevron-right ml-1"></i></button>
+            <button type="button" id="btnSaveSchedule" onclick="saveJadwalChanges()" class="hidden touch-btn bg-brand-600 hover:bg-brand-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold shadow ml-1"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
           </div>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-inner no-scrollbar">
@@ -201,7 +206,7 @@
             <select id="filterLogKaryawan" onchange="applyLogFilter()" class="hidden text-[10px] bg-slate-50 border border-slate-200 px-2 py-1.5 rounded-lg font-bold text-slate-600 focus:outline-none focus:ring-1 focus:ring-brand-500">
                 <option value="ALL">Semua Karyawan</option>
             </select>
-            <button onclick="loadAdminLogs()" class="touch-btn text-[10px] text-brand-500 font-bold bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i></button>
+            <button type="button" onclick="loadAdminLogs()" class="touch-btn text-[10px] text-brand-500 font-bold bg-brand-50 border border-brand-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i></button>
           </div>
         </div>
         <div class="overflow-x-auto">
@@ -239,10 +244,14 @@
       <!-- Tab User -->
       <div id="contentTabUser" class="hidden space-y-4 pb-6">
         <div id="ownerAttendanceSettings" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <h3 class="font-extrabold text-sm text-slate-800">Pengaturan Absensi</h3>
+          <h3 class="font-extrabold text-sm text-slate-800">Pengaturan Absensi (Owner)</h3>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 cursor-pointer">
+            <input id="requirePhotoPulangInput" type="checkbox" class="accent-brand-600 w-4 h-4">
+            <span>Wajib ambil foto langsung saat absen PULANG (Semua Karyawan)</span>
+          </label>
           <label class="block text-[10px] font-bold text-slate-500">Pesan setelah karyawan berhasil absen pulang</label>
           <textarea id="checkoutMessageInput" rows="3" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs" placeholder="Terima kasih, hati-hati di perjalanan!"></textarea>
-          <button type="button" onclick="saveCheckoutMessage()" class="touch-btn bg-brand-600 text-white px-4 py-2 rounded-lg text-[11px] font-bold">Simpan Pesan Pulang</button>
+          <button type="button" onclick="saveCheckoutMessage()" class="touch-btn bg-brand-600 text-white px-4 py-2 rounded-lg text-[11px] font-bold shadow">Simpan Pengaturan</button>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <h3 class="font-extrabold text-sm text-slate-800 pb-2 border-b border-slate-100">Kelola Karyawan</h3>
@@ -261,7 +270,9 @@
                 <option value="owner" id="optRoleOwner">Owner</option>
               </select>
             </div>
-            <label id="empPhotoRequiredWrap" class="hidden flex items-center gap-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg p-2"><input id="empPhotoRequired" type="checkbox" class="accent-brand-600"> Wajib foto saat absen (khusus Owner)</label>
+            <label id="empPhotoRequiredWrap" class="hidden flex items-center gap-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg p-2 cursor-pointer">
+              <input id="empPhotoRequired" type="checkbox" class="accent-brand-600"> Wajib foto saat masuk & pulang (per karyawan)
+            </label>
             <div class="flex space-x-2 pt-1">
               <button type="submit" class="touch-btn flex-1 bg-brand-600 text-white font-bold py-2 rounded-lg text-[11px] shadow">Simpan User</button>
               <button type="button" onclick="document.getElementById('formKaryawan').reset(); document.getElementById('empId').value='';" class="touch-btn bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-[11px] font-bold">Batal</button>
@@ -276,13 +287,65 @@
     <!-- BOTTOM NAVIGATION LOCKED -->
     <nav class="bg-white border-t border-slate-200 bottom-nav-safe z-30 fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto shadow-[0_-4px_15px_-5px_rgba(0,0,0,0.05)]">
       <div id="bottomNavContainer" class="flex justify-around p-2">
-        <button id="btmNavAbsen" onclick="switchMainTab('absen')" class="touch-btn flex flex-col items-center p-2 text-brand-800 transition"><i class="fa-solid fa-clock text-xl mb-1"></i><span class="text-[9px] font-bold">Absen</span></button>
-        <button id="btmNavJadwal" onclick="switchMainTab('jadwal')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-calendar-days text-xl mb-1"></i><span class="text-[9px] font-bold">Jadwal</span></button>
-        <button id="btmNavLogabsen" onclick="switchMainTab('logabsen')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-list-check text-xl mb-1"></i><span class="text-[9px] font-bold">Log Absen</span></button>
-        <button id="btmNavCabang" onclick="switchMainTab('cabang')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-store text-xl mb-1"></i><span class="text-[9px] font-bold">Cabang</span></button>
-        <button id="btmNavUser" onclick="switchMainTab('user')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-users-gear text-xl mb-1"></i><span class="text-[9px] font-bold">User</span></button>
+        <button type="button" id="btmNavAbsen" onclick="switchMainTab('absen')" class="touch-btn flex flex-col items-center p-2 text-brand-800 transition"><i class="fa-solid fa-clock text-xl mb-1"></i><span class="text-[9px] font-bold">Absen</span></button>
+        <button type="button" id="btmNavJadwal" onclick="switchMainTab('jadwal')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-calendar-days text-xl mb-1"></i><span class="text-[9px] font-bold">Jadwal</span></button>
+        <button type="button" id="btmNavLogabsen" onclick="switchMainTab('logabsen')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-list-check text-xl mb-1"></i><span class="text-[9px] font-bold">Log Absen</span></button>
+        <button type="button" id="btmNavCabang" onclick="switchMainTab('cabang')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-store text-xl mb-1"></i><span class="text-[9px] font-bold">Cabang</span></button>
+        <button type="button" id="btmNavUser" onclick="switchMainTab('user')" class="touch-btn flex flex-col items-center p-2 text-slate-400 hover:text-brand-600 transition"><i class="fa-solid fa-users-gear text-xl mb-1"></i><span class="text-[9px] font-bold">User</span></button>
       </div>
     </nav>
+  </div>
+
+  <!-- Modal Kamera Langsung (Anti Galeri & Anti Curang Waktu) -->
+  <div id="modalLiveCamera" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 border border-slate-100">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="liveCameraTitle" class="font-extrabold text-sm text-slate-800">Ambil Foto Langsung</h3>
+          <p class="text-[10px] text-slate-500">Foto langsung otomatis dikirim saat dijepret</p>
+        </div>
+        <button type="button" onclick="switchCameraFacing()" class="touch-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-[11px] font-bold">
+          <i class="fa-solid fa-camera-rotate mr-1"></i>Putar
+        </button>
+      </div>
+
+      <div class="relative w-full aspect-[3/4] bg-black rounded-2xl overflow-hidden flex items-center justify-center">
+        <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div id="liveCameraOverlayInfo" class="absolute bottom-2 left-2 right-2 bg-black/60 text-white text-[10px] px-2.5 py-1.5 rounded-lg font-mono leading-tight">
+          Memuat kamera...
+        </div>
+      </div>
+
+      <div class="flex space-x-2 pt-1">
+        <button type="button" onclick="closeLiveCamera()" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200">Batal</button>
+        <button type="button" id="btnCaptureAndSend" onclick="captureLivePhotoAndSubmit()" class="touch-btn flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg">
+          <i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lihat Foto Absensi (Owner) -->
+  <div id="modalViewPhoto" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl space-y-3 border border-slate-100">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-sm text-slate-800">Bukti Foto Absensi</h3>
+        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="w-full bg-slate-100 rounded-2xl overflow-hidden flex items-center justify-center min-h-[240px]">
+        <img id="imgAttendancePreview" src="" alt="Foto Absensi" class="w-full h-auto max-h-[65vh] object-contain" />
+      </div>
+      <div class="flex space-x-2">
+        <a id="linkOpenDrivePhoto" href="#" target="_blank" class="touch-btn flex-1 bg-brand-50 text-brand-700 border border-brand-200 font-bold py-2.5 rounded-xl text-xs text-center">
+          <i class="fa-brands fa-google-drive mr-1"></i>Buka di Drive
+        </a>
+        <button type="button" onclick="document.getElementById('modalViewPhoto').classList.add('hidden')" class="touch-btn flex-1 bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">
+          Tutup
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Ganti Logo Aplikasi -->
@@ -314,8 +377,8 @@
       </div>
 
       <div class="flex space-x-3 pt-2">
-        <button onclick="document.getElementById('modalGantiLogo').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200 hover:bg-slate-200">Batal</button>
-        <button onclick="simpanLogoBaru()" class="touch-btn flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-brand-500/30">Simpan</button>
+        <button type="button" onclick="document.getElementById('modalGantiLogo').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-xs border border-slate-200 hover:bg-slate-200">Batal</button>
+        <button type="button" onclick="simpanLogoBaru()" class="touch-btn flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-brand-500/30">Simpan</button>
       </div>
     </div>
   </div>
@@ -331,20 +394,17 @@
       <input type="number" min="0" id="inputSalesCash" placeholder="Nominal (Rp)" class="w-full py-4 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 text-center">
       <div id="modalSalesCashError" class="hidden text-xs text-rose-500 bg-rose-50 p-2.5 rounded-xl border border-rose-200 text-center font-bold">Isi nominal dengan benar!</div>
       <div class="flex space-x-3 pt-2">
-        <button onclick="document.getElementById('modalSalesCash').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-200">Batal</button>
-        <button onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Check-Out</button>
+        <button type="button" onclick="document.getElementById('modalSalesCash').classList.add('hidden')" class="touch-btn flex-1 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-200">Batal</button>
+        <button type="button" onclick="konfirmasiAbsenPulangWithSales()" class="touch-btn flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-amber-500/30">Lanjut Check-Out</button>
       </div>
     </div>
   </div>
 
   <script>
-    // --- WRAPPER API FETCH KE GAS (PERBAIKAN RACE CONDITION) ---
-    // Pastikan URL di bawah ini diisi dengan URL Web App GAS Anda
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbykr2frCx6ZpmWYh_qzAxHOITCxV4p1obXWxLQbPUGqA8AKECT0OV1U-szGd8J2NC1Q/exec";
 
     const google = {
       script: {
-        // Menggunakan getter agar setiap panggilan membuat instansi/jalur baru (isolasi request)
         get run() {
           return {
             _successHandler: null,
@@ -359,14 +419,16 @@
               return this;
             },
             callBackend: function(action, payload) {
-              // Kunci fungsi callback ke dalam memori lokal request ini
               const onSuccess = this._successHandler;
               const onFailure = this._failureHandler;
               
               fetch(GAS_WEB_APP_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ action: action, payload: Object.assign({}, payload, (action === "loginUser" || action === "getAppSettings" || !currentUser) ? {} : { sessionToken: currentUser.sessionToken }) })
+                body: JSON.stringify({
+                  action: action,
+                  payload: Object.assign({}, payload, (action === "loginUser" || action === "getAppSettings" || !currentUser) ? {} : { sessionToken: currentUser.sessionToken })
+                })
               })
               .then(response => {
                 if (!response.ok) throw new Error("Gagal terhubung ke server");
@@ -375,7 +437,7 @@
               .then(data => {
                 if (data && data.code === "SESSION_EXPIRED") {
                   if (onFailure) onFailure(new Error(data.message || "Sesi berakhir."));
-                  if (typeof logout === "function") logout();
+                  if (typeof logout === "function") logout(false);
                   return;
                 }
                 if (onSuccess) onSuccess(data);
@@ -386,9 +448,7 @@
               });
             },
 
-            // Daftar endpoint ke GAS
             loginUser: function(u, p) { this.callBackend('loginUser', {username: u, password: p}); },
-            logoutUser: function() { this.callBackend('logoutUser', {}); },
             getTodayStatus: function(userId) { this.callBackend('getTodayStatus', {userId: userId}); },
             getCabangList: function() { this.callBackend('getCabangList', {}); },
             submitAbsensi: function(payload) { this.callBackend('submitAbsensi', payload); },
@@ -405,18 +465,26 @@
             saveAttendanceSettings: function(payload) { this.callBackend('saveAttendanceSettings', payload); },
             overrideAttendanceStatus: function(payload) { this.callBackend('overrideAttendanceStatus', payload); },
             saveAttendanceNote: function(payload) { this.callBackend('saveAttendanceNote', payload); },
-            getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); }
+            getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); },
+            getMonthlyAlfaNotice: function(sessionToken) { this.callBackend('getMonthlyAlfaNotice', {sessionToken: sessionToken}); },
+            acknowledgeMonthlyAlfaNotice: function(sessionToken, monthKey) { this.callBackend('acknowledgeMonthlyAlfaNotice', {sessionToken: sessionToken, monthKey: monthKey}); },
+            logoutUser: function(sessionToken) { this.callBackend('logoutUser', {sessionToken: sessionToken}); }
           };
         }
       }
     };
-    // -------------------------------------------------------------
 
     let currentUser = null, listCabang = [], selectedCabang = null, listKaryawan = [], jadwalDataStore = [], scheduleOffsetDays = 0, allLogsData = [];
-    let attendanceSettings = {photoRequired:false, checkoutMessage:""}, selectedAttendancePhoto = "";
+    let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
     let todayAbsenStatus = { masuk: null, pulang: null }; 
     let currentMainAction = 'MASUK'; 
     let tempLogoValue = "";
+
+    let liveStream = null;
+    let cameraFacingMode = 'user';
+    let pendingAbsenTipe = 'MASUK';
+    let pendingAbsenSalesCash = 0;
+    let cameraOverlayTimer = null;
     
     let map = null, userMarker = null, branchCircle = null, currentLat = null, currentLng = null, currentAccuracy = null, isFakeGpsDetected = false, currentDistance = 999999;
     let clockInterval;
@@ -425,8 +493,16 @@
       loadGlobalAppLogo();
       const savedSession = localStorage.getItem('absensi_session');
       if (savedSession) {
-        currentUser = JSON.parse(savedSession);
-        onLoginSuccess();
+        try {
+          currentUser = JSON.parse(savedSession);
+          if (currentUser && currentUser.sessionToken) {
+            onLoginSuccess();
+          } else {
+            localStorage.removeItem('absensi_session');
+          }
+        } catch (err) {
+          localStorage.removeItem('absensi_session');
+        }
       }
     };
 
@@ -435,7 +511,6 @@
       if (localLogo) {
         document.getElementById('appLogoImg').src = localLogo;
       }
-      // Ambil logo dari server GAS melalui API bridge (berfungsi di GitHub Pages maupun GAS)
       google.script.run
         .withSuccessHandler(url => {
           if (url && typeof url === 'string') {
@@ -460,9 +535,11 @@
     }
 
     function handleLogin(e) {
-      e.preventDefault();
-      const u = document.getElementById('loginUsername').value;
-      const p = document.getElementById('loginPassword').value;
+      if (e && e.preventDefault) e.preventDefault();
+      const u = document.getElementById('loginUsername').value.trim();
+      const p = document.getElementById('loginPassword').value.trim();
+      if (!u || !p) return showAlert('Username dan Password wajib diisi!', 'warning');
+
       const btn = document.getElementById('btnLogin');
       btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Memproses...';
 
@@ -505,12 +582,12 @@
     }
 
     function checkMonthlyAlfaNotice() {
-      if (!currentUser || String(currentUser.role || '').toLowerCase() !== 'karyawan') return;
+      if (!currentUser || String(currentUser.role || '').trim().toLowerCase() !== 'karyawan' || !currentUser.sessionToken) return;
       google.script.run
         .withSuccessHandler(res => {
           if (!res || !res.success || !res.show) return;
-          document.getElementById('monthlyAlfaCount').innerText = res.count;
-          document.getElementById('monthlyAlfaMonth').innerText = res.month;
+          document.getElementById('monthlyAlfaCount').innerText = String(res.count || 0);
+          document.getElementById('monthlyAlfaMonth').innerText = String(res.month || '');
           document.getElementById('monthlyAlfaModal').classList.remove('hidden');
         })
         .withFailureHandler(err => console.warn('Gagal memeriksa notifikasi ALFA bulanan:', err))
@@ -520,9 +597,10 @@
     function acknowledgeMonthlyAlfaNotice() {
       if (!currentUser || !currentUser.sessionToken) return;
       const btn = document.getElementById('btnAcknowledgeMonthlyAlfa');
+      const monthKey = document.getElementById('monthlyAlfaMonth').innerText;
+      if (!monthKey) return showAlert('Periode notifikasi tidak ditemukan. Muat ulang aplikasi.', 'danger');
       btn.disabled = true;
       btn.innerText = 'Menyimpan...';
-      const monthKey = document.getElementById('monthlyAlfaMonth').innerText;
       google.script.run
         .withSuccessHandler(res => {
           btn.disabled = false;
@@ -541,18 +619,24 @@
         .acknowledgeMonthlyAlfaNotice(currentUser.sessionToken, monthKey);
     }
 
-    function logout() {
-      // Kirim pencabutan token ke server, lalu segera bersihkan sesi di perangkat ini.
-      // Kegagalan jaringan tidak boleh menahan pengguna di layar aplikasi.
-      if (currentUser && currentUser.sessionToken) {
-        google.script.run.withFailureHandler(err => console.warn('Pencabutan sesi server gagal:', err))
-          .logoutUser(currentUser.sessionToken);
+    function logout(revokeServer = true) {
+      const token = currentUser && currentUser.sessionToken;
+      closeLiveCamera();
+
+      // Kirim pencabutan token sebelum currentUser dibersihkan.
+      // Logout lokal tetap berjalan walau jaringan sedang tidak tersedia.
+      if (revokeServer && token && google.script && google.script.run) {
+        google.script.run
+          .withFailureHandler(err => console.warn('Pencabutan sesi server gagal:', err))
+          .logoutUser(token);
       }
+
       localStorage.removeItem('absensi_session');
       currentUser = null;
       todayAbsenStatus = { masuk: null, pulang: null };
       if (clockInterval) clearInterval(clockInterval);
 
+      document.getElementById('monthlyAlfaModal').classList.add('hidden');
       document.getElementById('mainDashboardSection').classList.add('hidden');
       document.getElementById('alertBox').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
@@ -606,6 +690,7 @@
     function updateMainButtonUI() {
       const btn = document.getElementById('btnMainAbsen');
       const statusLabel = document.getElementById('statusSelesaiLabel');
+      const policyInfo = document.getElementById('photoPolicyInfo');
       statusLabel.classList.add('hidden');
       
       if (!todayAbsenStatus.masuk) {
@@ -613,12 +698,14 @@
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-fingerprint text-xl"></i><span class="tracking-wide text-base">CHECK-IN</span>`;
+          if (policyInfo) policyInfo.classList.remove('hidden');
       } 
       else if (todayAbsenStatus.masuk && !todayAbsenStatus.pulang) {
           currentMainAction = 'PULANG';
           btn.disabled = false;
           btn.className = "touch-btn w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-amber-500/30 transition-all text-sm flex items-center justify-center space-x-2";
           btn.innerHTML = `<i class="fa-solid fa-right-from-bracket text-xl"></i><span class="tracking-wide text-base">CHECK-OUT</span>`;
+          if (policyInfo) policyInfo.classList.remove('hidden');
       }
       else {
           currentMainAction = 'SELESAI';
@@ -627,96 +714,231 @@
           btn.innerHTML = `<i class="fa-solid fa-lock text-xl"></i><span class="tracking-wide text-base">SUDAH ABSEN</span>`;
           statusLabel.innerHTML = `<i class="fa-solid fa-check-double text-brand-500"></i> <span class="text-brand-800">Selesai (${todayAbsenStatus.masuk} - ${todayAbsenStatus.pulang})</span>`;
           statusLabel.classList.remove('hidden');
+          if (policyInfo) policyInfo.classList.add('hidden');
+      }
+      updatePhotoRequirementLabel();
+    }
+
+    function updatePhotoRequirementLabel() {
+      const isPulang = (currentMainAction === 'PULANG');
+      const wajib = attendanceSettings.photoRequired || (isPulang && attendanceSettings.requirePhotoPulang);
+      const lbl = document.getElementById('photoRequiredLabel');
+      if (lbl) {
+        lbl.innerHTML = wajib
+          ? '<span class="text-rose-600">Wajib foto langsung saat menekan tombol absen</span>'
+          : 'Kamera langsung tersedia saat absen';
       }
     }
 
     function handleMainAbsenAction() {
-        if(currentMainAction === 'MASUK') {
-            prosesSubmitAbsensi('MASUK');
-        } else if (currentMainAction === 'PULANG') {
-            document.getElementById('modalSalesCashError').classList.add('hidden');
-            document.getElementById('inputSalesCash').value = '';
-            document.getElementById('modalSalesCash').classList.remove('hidden');
+      if (!selectedCabang || currentLat === null) return showAlert('Harap tunggu GPS selesai memuat!', 'warning');
+      if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
+
+      if (currentMainAction === 'MASUK') {
+        const wajibFoto = attendanceSettings.photoRequired;
+        if (wajibFoto) {
+          openLiveCameraForAbsen('MASUK', 0);
+        } else {
+          prosesSubmitAbsensi('MASUK', 0, '', 0);
         }
+      } else if (currentMainAction === 'PULANG') {
+        document.getElementById('modalSalesCashError').classList.add('hidden');
+        document.getElementById('inputSalesCash').value = '';
+        document.getElementById('modalSalesCash').classList.remove('hidden');
+      }
     }
 
     function konfirmasiAbsenPulangWithSales() {
       const val = document.getElementById('inputSalesCash').value;
       if (val === '' || isNaN(val) || val < 0) return document.getElementById('modalSalesCashError').classList.remove('hidden');
-      document.getElementById('modalSalesCash').classList.add('hidden'); 
-      prosesSubmitAbsensi('PULANG', Number(val));
+      document.getElementById('modalSalesCash').classList.add('hidden');
+
+      const salesVal = Number(val);
+      const wajibFoto = attendanceSettings.photoRequired || attendanceSettings.requirePhotoPulang;
+      if (wajibFoto) {
+        openLiveCameraForAbsen('PULANG', salesVal);
+      } else {
+        prosesSubmitAbsensi('PULANG', salesVal, '', 0);
+      }
+    }
+
+    function openLiveCameraForAbsen(tipe, salesCash) {
+      pendingAbsenTipe = tipe;
+      pendingAbsenSalesCash = salesCash;
+      document.getElementById('liveCameraTitle').innerText = 'Foto Langsung Absen ' + tipe;
+      document.getElementById('modalLiveCamera').classList.remove('hidden');
+      startLiveCameraStream();
+    }
+
+    function startLiveCameraStream() {
+      stopLiveCameraStream();
+      const video = document.getElementById('liveCameraVideo');
+      const overlay = document.getElementById('liveCameraOverlayInfo');
+      overlay.innerText = 'Menghubungkan ke kamera...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        overlay.innerText = 'Browser/APK tidak mendukung akses kamera langsung.';
+        showAlert('Izin kamera tidak tersedia di perangkat ini.', 'danger');
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: cameraFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      })
+      .then(stream => {
+        liveStream = stream;
+        video.srcObject = stream;
+        if (cameraOverlayTimer) clearInterval(cameraOverlayTimer);
+        cameraOverlayTimer = setInterval(() => {
+          const now = new Date();
+          const tStr = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+          overlay.innerText = `${currentUser.nama} • ${pendingAbsenTipe}\n${tStr} (${currentDistance}m)`;
+        }, 500);
+      })
+      .catch(err => {
+        console.error('Camera error:', err);
+        overlay.innerText = 'Gagal membuka kamera. Pastikan izin kamera diaktifkan.';
+        showAlert('Akses kamera ditolak! Izinkan akses kamera pada aplikasi.', 'danger');
+      });
+    }
+
+    function switchCameraFacing() {
+      cameraFacingMode = (cameraFacingMode === 'user') ? 'environment' : 'user';
+      startLiveCameraStream();
+    }
+
+    function stopLiveCameraStream() {
+      if (cameraOverlayTimer) { clearInterval(cameraOverlayTimer); cameraOverlayTimer = null; }
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => t.stop());
+        liveStream = null;
+      }
+      const video = document.getElementById('liveCameraVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function closeLiveCamera() {
+      stopLiveCameraStream();
+      document.getElementById('modalLiveCamera').classList.add('hidden');
+    }
+
+    function captureLivePhotoAndSubmit() {
+      const video = document.getElementById('liveCameraVideo');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        return showAlert('Kamera belum siap. Tunggu 1 detik lalu coba lagi.', 'warning');
+      }
+
+      const btnCapture = document.getElementById('btnCaptureAndSend');
+      btnCapture.disabled = true;
+      btnCapture.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memproses...';
+
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const now = new Date();
+      const capturedTimestamp = now.getTime();
+      const stampTime = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+      const stampLine1 = `${currentUser.nama} (${pendingAbsenTipe}) - ${selectedCabang ? selectedCabang.nama : ''}`;
+      const stampLine2 = `${stampTime} | GPS: ${currentLat ? currentLat.toFixed(5) : 0}, ${currentLng ? currentLng.toFixed(5) : 0} (${currentDistance}m)`;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(stampLine1, 8, canvas.height - 25);
+      ctx.font = '10px monospace';
+      ctx.fillText(stampLine2, 8, canvas.height - 10);
+
+      const photoBase64 = canvas.toDataURL('image/jpeg', 0.55);
+
+      closeLiveCamera();
+      btnCapture.disabled = false;
+      btnCapture.innerHTML = '<i class="fa-solid fa-camera mr-1.5"></i>Jepret & Kirim Absen';
+
+      prosesSubmitAbsensi(pendingAbsenTipe, pendingAbsenSalesCash, photoBase64, capturedTimestamp);
     }
 
     function initPortalGPS() { initLeafletMap(); loadCabangList(); refreshGPSLocation(); fetchTodayStatus(); }
 
     function loadAttendanceSettings() {
       google.script.run.withSuccessHandler(data => {
-        attendanceSettings = data || {photoRequired:false,checkoutMessage:""};
-        document.getElementById('photoRequiredLabel').innerText = attendanceSettings.photoRequired ? '(WAJIB)' : '(opsional)';
+        attendanceSettings = data || { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
+        updatePhotoRequirementLabel();
         const ownerPanel = document.getElementById('ownerAttendanceSettings');
-        if (currentUser && String(currentUser.role).toLowerCase()==='owner') {
+        if (currentUser && String(currentUser.role).toLowerCase() === 'owner') {
           ownerPanel.classList.remove('hidden');
           document.getElementById('checkoutMessageInput').value = attendanceSettings.checkoutMessage || '';
+          document.getElementById('requirePhotoPulangInput').checked = !!attendanceSettings.requirePhotoPulang;
         } else ownerPanel.classList.add('hidden');
-        document.getElementById('empPhotoRequiredWrap').classList.toggle('hidden', !(currentUser && String(currentUser.role).toLowerCase()==='owner'));
+        document.getElementById('empPhotoRequiredWrap').classList.toggle('hidden', !(currentUser && String(currentUser.role).toLowerCase() === 'owner'));
       }).getAttendanceSettings();
     }
 
     function saveCheckoutMessage() {
-      const message=document.getElementById('checkoutMessageInput').value.trim();
-      google.script.run.withSuccessHandler(r=>showAlert(r.message,r.success?'success':'danger')).saveAttendanceSettings({checkoutMessage:message});
-    }
-
-    function handleAttendancePhotoSelect(event) {
-      const file=event.target.files && event.target.files[0];
-      if(!file) return;
-      if(!file.type || !file.type.startsWith('image/')) return showAlert('File harus berupa gambar.','warning');
-      const reader=new FileReader();
-      reader.onload=e=>{
-        const img=new Image();
-        img.onload=()=>{
-          const scale=Math.min(1,1200/Math.max(img.width,img.height));
-          const canvas=document.createElement('canvas');
-          canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale);
-          canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-          selectedAttendancePhoto=canvas.toDataURL('image/jpeg',0.72);
-          document.getElementById('attendancePhotoPreview').classList.remove('hidden');
-          showAlert('Foto siap digunakan untuk absensi.','success');
-        };
-        img.onerror=()=>showAlert('Foto tidak dapat dibaca. Silakan ambil ulang.','danger');
-        img.src=e.target.result;
-      };
-      reader.readAsDataURL(file);
+      const message = document.getElementById('checkoutMessageInput').value.trim();
+      const requirePhotoPulang = document.getElementById('requirePhotoPulangInput').checked;
+      google.script.run.withSuccessHandler(r => {
+        showAlert(r.message, r.success ? 'success' : 'danger');
+        if (r.success) {
+          attendanceSettings.checkoutMessage = message;
+          attendanceSettings.requirePhotoPulang = requirePhotoPulang;
+          updatePhotoRequirementLabel();
+        }
+      }).saveAttendanceSettings({ checkoutMessage: message, requirePhotoPulang: requirePhotoPulang });
     }
 
     function viewAttendancePhoto(absensiId) {
-      google.script.run.withSuccessHandler(r=>{
-        if(!r || !r.success) return showAlert((r&&r.message)||'Foto tidak dapat dibuka.','warning');
-        const w=window.open();
-        if(w) { w.document.write('<img style="max-width:100%;height:auto" src="data:'+r.mimeType+';base64,'+r.data+'">'); w.document.close(); }
-        else showAlert('Izinkan pop-up untuk melihat foto.','warning');
-      }).getAttendancePhoto(absensiId);
+      showAlert('Memuat foto dari Google Drive...', 'warning');
+      google.script.run
+        .withSuccessHandler(r => {
+          document.getElementById('alertBox').classList.add('hidden');
+          if (!r || !r.success) return showAlert((r && r.message) || 'Foto tidak dapat dibuka.', 'warning');
+          document.getElementById('imgAttendancePreview').src = 'data:' + r.mimeType + ';base64,' + r.data;
+          const driveLink = document.getElementById('linkOpenDrivePhoto');
+          if (r.fileUrl) {
+            driveLink.href = r.fileUrl;
+            driveLink.classList.remove('hidden');
+          } else {
+            driveLink.classList.add('hidden');
+          }
+          document.getElementById('modalViewPhoto').classList.remove('hidden');
+        })
+        .withFailureHandler(err => {
+          showAlert('Gagal memuat foto: ' + (err && err.message ? err.message : 'Error koneksi'), 'danger');
+        })
+        .getAttendancePhoto(absensiId);
     }
 
     function ubahStatusAlfa(absensiId) {
-      const defaultReason='Sistem mendeteksi datang dan pulang terlambat tanpa konfirmasi. Jika sudah melakukan konfirmasi, silakan hubungi Owner.';
-      const reason=prompt('Alasan perubahan status menjadi ALFA:',defaultReason);
-      if(reason===null) return;
-      if(!reason.trim()) return showAlert('Alasan wajib diisi.','warning');
-      google.script.run.withSuccessHandler(r=>{showAlert(r.message,r.success?'success':'danger');if(r.success)loadAdminLogs();}).overrideAttendanceStatus({absensiId:absensiId,status:'ALFA',reason:reason.trim()},currentUser.sessionToken);
+      const defaultReason = 'Sistem mendeteksi datang dan pulang terlambat tanpa konfirmasi. Jika sudah melakukan konfirmasi, silakan hubungi Owner.';
+      const reason = prompt('Alasan perubahan status menjadi ALFA:', defaultReason);
+      if (reason === null) return;
+      if (!reason.trim()) return showAlert('Alasan wajib diisi.', 'warning');
+      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).overrideAttendanceStatus({ absensiId: absensiId, status: 'ALFA', reason: reason.trim() });
     }
 
     function simpanCatatanAbsen(absensiId) {
-      const note=prompt('Catatan untuk riwayat absensi:');
-      if(note===null) return;
-      google.script.run.withSuccessHandler(r=>{showAlert(r.message,r.success?'success':'danger');if(r.success)loadAdminLogs();}).saveAttendanceNote({absensiId:absensiId,note:note});
+      const note = prompt('Catatan untuk riwayat absensi:');
+      if (note === null) return;
+      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).saveAttendanceNote({ absensiId: absensiId, note: note });
     }
 
     function loadCabangList() {
-      google.script.run.withSuccessHandler(data => { 
-        listCabang = data || []; 
-        popCabang(document.getElementById('selectCabangToko')); 
-      }).getCabangList();
+      google.script.run
+        .withSuccessHandler(data => { 
+          listCabang = Array.isArray(data) ? data : []; 
+          popCabang(document.getElementById('selectCabangToko')); 
+        })
+        .withFailureHandler(err => {
+          showAlert('Gagal memuat daftar cabang: ' + (err.message || err), 'danger');
+        })
+        .getCabangList();
     }
 
     function popCabang(sel) {
@@ -798,29 +1020,47 @@
       }
     }
 
-    function prosesSubmitAbsensi(tipe, salesCash = 0) {
+    function prosesSubmitAbsensi(tipe, salesCash = 0, photoData = '', photoCapturedAt = 0) {
       if (!selectedCabang || currentLat === null) return showAlert('Harap tunggu GPS selesai memuat!', 'warning');
       if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
 
-      if(attendanceSettings.photoRequired && !selectedAttendancePhoto) return showAlert('Foto wajib diambil sebelum mengirim absensi.','warning');
-      const payload = { userId: currentUser.id, userName: currentUser.nama, cabangId: selectedCabang.id, tipe: tipe, lat: currentLat, lng: currentLng, accuracy: currentAccuracy, isFakeDetected: isFakeGpsDetected, pendapatanSalesCash: salesCash, photoData:selectedAttendancePhoto };
+      const wajibFoto = attendanceSettings.photoRequired || (tipe === 'PULANG' && attendanceSettings.requirePhotoPulang);
+      if (wajibFoto && !photoData) {
+        return showAlert(tipe === 'PULANG' ? 'Foto wajib diambil langsung saat absen PULANG.' : 'Foto wajib diambil langsung saat mengirim absensi.', 'warning');
+      }
+
+      if (photoData && (!photoCapturedAt || (Date.now() - photoCapturedAt) > 60000)) {
+        return showAlert('Foto sudah kadaluarsa (>60 detik). Silakan jepret ulang.', 'warning');
+      }
+
+      const payload = {
+        userId: currentUser.id,
+        userName: currentUser.nama,
+        cabangId: selectedCabang.id,
+        tipe: tipe,
+        lat: currentLat,
+        lng: currentLng,
+        accuracy: currentAccuracy,
+        isFakeDetected: isFakeGpsDetected,
+        pendapatanSalesCash: salesCash,
+        photoData: photoData,
+        photoCapturedAt: photoCapturedAt
+      };
       const btn = document.getElementById('btnMainAbsen');
       btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xl"></i><span class="tracking-wide text-base">MENGIRIM...</span>';
 
       google.script.run.withSuccessHandler(res => {
-        if (!res) { btn.disabled=false; return showAlert('Tidak ada respons dari server.','danger'); }
+        if (!res) { btn.disabled = false; updateMainButtonUI(); return showAlert('Tidak ada respons dari server.', 'danger'); }
         showAlert(res.checkoutMessage ? (res.message + ' ' + res.checkoutMessage) : res.message, res.status === 'HADIR' ? 'success' : (res.status === 'REJECTED' ? 'warning' : 'danger'));
-        if (res.status === 'HADIR' || String(res.status||'').includes('ALFA')) {
-          selectedAttendancePhoto='';
-          document.getElementById('attendancePhotoInput').value='';
-          document.getElementById('attendancePhotoPreview').classList.add('hidden');
+        if (res.status === 'HADIR' || String(res.status || '').includes('ALFA')) {
           todayAbsenStatus[tipe.toLowerCase()] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
         }
         updateMainButtonUI();
       }).withFailureHandler(err => {
-        btn.disabled=false;
+        btn.disabled = false;
         updateMainButtonUI();
-        showAlert('Absensi gagal dikirim: '+(err && err.message ? err.message : 'Periksa koneksi.'),'danger');
+        showAlert('Absensi gagal dikirim: ' + (err && err.message ? err.message : 'Periksa koneksi.'), 'danger');
       }).submitAbsensi(payload);
     }
 
@@ -865,7 +1105,7 @@
         dateStrs.forEach(dateStr => {
           const shiftVal = (jadwalDataStore.find(s => String(s.idKaryawan) === String(emp.id) && s.tanggal === dateStr) || {}).shift || 'M'; 
           let bg = shiftVal==='L'?'bg-rose-50 text-rose-600 border-rose-200':(shiftVal==='C'?'bg-amber-50 text-amber-600 border-amber-200':(shiftVal==='S'?'bg-indigo-50 text-indigo-600 border-indigo-200':'bg-emerald-50 text-emerald-600 border-emerald-200'));
-          if (canEdit) html += `<td class="p-1 text-center"><button onclick="toggleShiftCell('${emp.id}', '${dateStr}')" class="touch-btn w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border shadow-sm ${bg}">${shiftVal}</button></td>`;
+          if (canEdit) html += `<td class="p-1 text-center"><button type="button" onclick="toggleShiftCell('${emp.id}', '${dateStr}')" class="touch-btn w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border shadow-sm ${bg}">${shiftVal}</button></td>`;
           else html += `<td class="p-1 text-center"><div class="w-[26px] h-[26px] mx-auto rounded-lg font-extrabold text-[10px] border flex items-center justify-center opacity-70 ${bg}">${shiftVal}</div></td>`;
         });
         html += `</tr>`;
@@ -924,6 +1164,9 @@
           
           applyLogFilter();
         })
+        .withFailureHandler(err => {
+          tb.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-rose-500 text-xs">Gagal memuat riwayat: ' + (err.message || err) + '</td></tr>';
+        })
         .getAbsensiHistory(payload);
     }
 
@@ -960,9 +1203,9 @@
           const reason = l.alasanStatus ? '<div class="text-[9px] text-rose-600 mt-1">Keterangan SISTEM: '+l.alasanStatus+'</div>' : '';
           const note = l.catatan ? '<div class="text-[9px] text-slate-500 mt-1">Catatan: '+l.catatan+'</div>' : '';
           const isOwner = userRoleLower === 'owner';
-          const actions = (isOwner ? '<button onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
-            ((isOwner || userRoleLower==='admin') ? '<button onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
-            ((isOwner && l.hasPhoto) ? '<button onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
+          const actions = (isOwner ? '<button type="button" onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
+            ((isOwner || userRoleLower==='admin') ? '<button type="button" onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
+            ((isOwner && l.hasPhoto) ? '<button type="button" onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
           tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr><tr class="border-b border-slate-100"><td colspan="5" class="px-2 pb-2">${reason}${note}<div>${actions}</div></td></tr>`;
         });
     }
@@ -976,7 +1219,7 @@
             c.innerHTML = '<div class="text-center text-xs py-4 text-slate-400">Tidak ada data cabang.</div>';
             return;
         }
-        listCabang.forEach(i => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${i.nama}</b><p class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${i.alamat} &bull; Radius: ${i.radius}m</p></div><button onclick="editCabangForm('${i.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button></div>`); 
+        listCabang.forEach(i => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${i.nama}</b><p class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${i.alamat} &bull; Radius: ${i.radius}m</p></div><button type="button" onclick="editCabangForm('${i.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button></div>`); 
       }).getCabangList();
     }
     
@@ -997,7 +1240,7 @@
             c.innerHTML = '<div class="text-center text-xs py-4 text-slate-400">Tidak ada data karyawan.</div>';
             return;
         }
-        listKaryawan.forEach(u => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${u.nama}</b> <span class="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ml-1">${u.role}</span><p class="text-[10px] text-slate-500 font-mono mt-0.5">${u.username}</p></div>${(userRoleLower==='admin'&&String(u.role).toLowerCase()==='owner')?'<span class="text-[10px] p-2 text-slate-300"><i class="fa-solid fa-lock"></i></span>':`<button onclick="editKaryawanForm('${u.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button>`}</div>`); 
+        listKaryawan.forEach(u => c.innerHTML += `<div class="p-3 bg-white border border-slate-200 rounded-xl mb-2 flex justify-between items-center shadow-sm"><div><b class="text-slate-700 text-sm">${u.nama}</b> <span class="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ml-1">${u.role}</span><p class="text-[10px] text-slate-500 font-mono mt-0.5">${u.username}</p></div>${(userRoleLower==='admin'&&String(u.role).toLowerCase()==='owner')?'<span class="text-[10px] p-2 text-slate-300"><i class="fa-solid fa-lock"></i></span>':`<button type="button" onclick="editKaryawanForm('${u.id}')" class="text-[10px] bg-brand-50 text-brand-600 font-bold border border-brand-200 px-3 py-1.5 rounded-lg shadow-sm">Edit</button>`}</div>`); 
       }).getKaryawanAll(reqPayload);
     }
     
@@ -1095,7 +1338,6 @@
       document.getElementById('modalGantiLogo').classList.add('hidden');
       showAlert('Logo berhasil diperbarui!', 'success');
 
-      // Simpan logo melalui API bridge agar benar-benar diteruskan ke backend GAS.
       google.script.run
         .withSuccessHandler(res => {
           if (res && res.success) {
