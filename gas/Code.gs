@@ -832,17 +832,11 @@ function getAttendancePhoto(absensiId, actor) {
   return { success: false, message: "Data absensi tidak ditemukan." };
 }
 
-function overrideAttendanceStatus(payload, sessionOrActor) {
-  // Mendukung dua jalur pemanggilan:
-  // 1) google.script.run mengirim token string.
-  // 2) doPost sudah memvalidasi token dan mengirim objek actor.
-  var actor = (sessionOrActor && typeof sessionOrActor === "object" && sessionOrActor.id)
-    ? sessionOrActor
-    : getSessionUser_(sessionOrActor);
+function overrideAttendanceStatus(payload, actor) {
   if (!actor) return { success: false, code: "SESSION_EXPIRED", message: "Sesi berakhir. Silakan login kembali." };
   var actorRole = String(actor.role || "").toLowerCase();
   if (["owner", "admin"].indexOf(actorRole) === -1) {
-    return { success: false, message: "Akses ditolak. Hanya Admin atau Owner yang dapat mengubah status ALFA." };
+    return { success: false, message: "Akses ditolak. Hanya Admin atau Owner yang dapat mengubah status absensi." };
   }
   var reason = String(payload.reason || "").trim();
   if (!reason) return { success: false, message: "Alasan perubahan wajib diisi." };
