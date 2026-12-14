@@ -466,8 +466,8 @@
             overrideAttendanceStatus: function(payload) { this.callBackend('overrideAttendanceStatus', payload); },
             saveAttendanceNote: function(payload) { this.callBackend('saveAttendanceNote', payload); },
             getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); },
-            getMonthlyAlfaNotice: function(sessionToken) { this.callBackend('getMonthlyAlfaNotice', {sessionToken: sessionToken}); },
-            acknowledgeMonthlyAlfaNotice: function(sessionToken, monthKey) { this.callBackend('acknowledgeMonthlyAlfaNotice', {sessionToken: sessionToken, monthKey: monthKey}); },
+            getMonthlyAlfaNotice: function(sessionToken, phase) { this.callBackend('getMonthlyAlfaNotice', {sessionToken: sessionToken, phase: phase}); },
+            acknowledgeMonthlyAlfaNotice: function(sessionToken, monthKey, phase) { this.callBackend('acknowledgeMonthlyAlfaNotice', {sessionToken: sessionToken, monthKey: monthKey, phase: phase}); },
             logoutUser: function(sessionToken) { this.callBackend('logoutUser', {sessionToken: sessionToken}); }
           };
         }
@@ -475,6 +475,7 @@
     };
 
     let currentUser = null, listCabang = [], selectedCabang = null, listKaryawan = [], jadwalDataStore = [], scheduleOffsetDays = 0, allLogsData = [];
+    let monthlyAlfaCurrentPhase = 'PAGI', monthlyAlfaAfterAcknowledge = null;
     let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
     let todayAbsenStatus = { masuk: null, pulang: null }; 
     let currentMainAction = 'MASUK'; 
@@ -574,24 +575,37 @@
       });
 
       startClock();
-      checkMonthlyAlfaNotice();
+      checkMonthlyAlfaNotice('PAGI');
       loadAttendanceSettings();
       switchMainTab('absen');
       initPortalGPS();
       loadGlobalAppLogo();
     }
 
-    function checkMonthlyAlfaNotice() {
-      if (!currentUser || String(currentUser.role || '').trim().toLowerCase() !== 'karyawan' || !currentUser.sessionToken) return;
+    function checkMonthlyAlfaNotice(phase = 'PAGI', afterAcknowledge = null) {
+      if (!currentUser || String(currentUser.role || '').trim().toLowerCase() !== 'karyawan' || !currentUser.sessionToken) {
+        if (typeof afterAcknowledge === 'function') afterAcknowledge();
+        return;
+      }
       google.script.run
         .withSuccessHandler(res => {
-          if (!res || !res.success || !res.show) return;
+          if (!res || !res.success || !res.show) {
+            if (typeof afterAcknowledge === 'function') afterAcknowledge();
+            return;
+          }
+          monthlyAlfaCurrentPhase = phase;
+          monthlyAlfaAfterAcknowledge = afterAcknowledge;
           document.getElementById('monthlyAlfaCount').innerText = String(res.count || 0);
           document.getElementById('monthlyAlfaMonth').innerText = String(res.month || '');
+          const heading = document.querySelector('#monthlyAlfaModal h3');
+          if (heading) heading.innerText = phase === 'PULANG' ? 'Pengingat Absensi Saat Pulang' : 'Pemberitahuan Absensi Saat Masuk';
           document.getElementById('monthlyAlfaModal').classList.remove('hidden');
         })
-        .withFailureHandler(err => console.warn('Gagal memeriksa notifikasi ALFA bulanan:', err))
-        .getMonthlyAlfaNotice(currentUser.sessionToken);
+        .withFailureHandler(err => {
+          console.warn('Gagal memeriksa notifikasi ALFA bulanan:', err);
+          if (typeof afterAcknowledge === 'function') afterAcknowledge();
+        })
+        .getMonthlyAlfaNotice(currentUser.sessionToken, phase);
     }
 
     function acknowledgeMonthlyAlfaNotice() {
@@ -607,6 +621,9 @@
           btn.innerText = 'OK, Saya Mengerti';
           if (res && res.success) {
             document.getElementById('monthlyAlfaModal').classList.add('hidden');
+            const next = monthlyAlfaAfterAcknowledge;
+            monthlyAlfaAfterAcknowledge = null;
+            if (typeof next === 'function') next();
           } else {
             showAlert((res && res.message) || 'Konfirmasi notifikasi gagal disimpan.', 'danger');
           }
@@ -616,7 +633,7 @@
           btn.innerText = 'OK, Saya Mengerti';
           showAlert('Tidak dapat menyimpan konfirmasi. Periksa koneksi internet.', 'danger');
         })
-        .acknowledgeMonthlyAlfaNotice(currentUser.sessionToken, monthKey);
+        .acknowledgeMonthlyAlfaNotice(currentUser.sessionToken, monthKey, monthlyAlfaCurrentPhase);
     }
 
     function logout(revokeServer = true) {
@@ -742,9 +759,11 @@
           prosesSubmitAbsensi('MASUK', 0, '', 0);
         }
       } else if (currentMainAction === 'PULANG') {
-        document.getElementById('modalSalesCashError').classList.add('hidden');
-        document.getElementById('inputSalesCash').value = '';
-        document.getElementById('modalSalesCash').classList.remove('hidden');
+        checkMonthlyAlfaNotice('PULANG', () => {
+          document.getElementById('modalSalesCashError').classList.add('hidden');
+          document.getElementById('inputSalesCash').value = '';
+          document.getElementById('modalSalesCash').classList.remove('hidden');
+        });
       }
     }
 
