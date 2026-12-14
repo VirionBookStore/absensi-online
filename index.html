@@ -65,6 +65,27 @@
     <div id="alertText" class="flex-1 font-semibold leading-snug"></div>
   </div>
 
+
+  <!-- Notifikasi ALFA Bulanan (khusus karyawan) -->
+  <div id="monthlyAlfaModal" class="hidden fixed inset-0 z-[1200] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
+      <div class="mx-auto mb-3 w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+        <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">Pemberitahuan Absensi Bulanan</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Bulan ini Anda terindikasi memiliki
+        <strong id="monthlyAlfaCount" class="text-rose-600 text-lg">0</strong> hari ALFA.
+        Mohon perbaiki kedisiplinan absensinya.
+      </p>
+      <div id="monthlyAlfaReasonBox" class="hidden mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left"></div>
+      <div id="monthlyAlfaMonth" class="hidden"></div>
+      <button id="btnAcknowledgeMonthlyAlfa" onclick="acknowledgeMonthlyAlfaNotice()" class="mt-5 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold py-3">
+        OK, Saya Mengerti
+      </button>
+    </div>
+  </div>
+
   <!-- Login Section -->
   <div id="loginSection" class="absolute inset-0 z-50 flex items-center justify-center p-6 bg-white overflow-y-auto">
     <div class="w-full max-w-sm space-y-8">
@@ -417,7 +438,7 @@
               .then(data => {
                 if (data && data.code === "SESSION_EXPIRED") {
                   if (onFailure) onFailure(new Error(data.message || "Sesi berakhir."));
-                  if (typeof logout === "function") logout();
+                  if (typeof logout === "function") logout(false);
                   return;
                 }
                 if (onSuccess) onSuccess(data);
@@ -445,13 +466,17 @@
             saveAttendanceSettings: function(payload) { this.callBackend('saveAttendanceSettings', payload); },
             overrideAttendanceStatus: function(payload) { this.callBackend('overrideAttendanceStatus', payload); },
             saveAttendanceNote: function(payload) { this.callBackend('saveAttendanceNote', payload); },
-            getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); }
+            getAttendancePhoto: function(absensiId) { this.callBackend('getAttendancePhoto', {absensiId: absensiId}); },
+            getMonthlyAlfaNotice: function(sessionToken, phase) { this.callBackend('getMonthlyAlfaNotice', {sessionToken: sessionToken, phase: phase}); },
+            acknowledgeMonthlyAlfaNotice: function(sessionToken, monthKey, phase) { this.callBackend('acknowledgeMonthlyAlfaNotice', {sessionToken: sessionToken, monthKey: monthKey, phase: phase}); },
+            logoutUser: function(sessionToken) { this.callBackend('logoutUser', {sessionToken: sessionToken}); }
           };
         }
       }
     };
 
     let currentUser = null, listCabang = [], selectedCabang = null, listKaryawan = [], jadwalDataStore = [], scheduleOffsetDays = 0, allLogsData = [];
+    let monthlyAlfaCurrentPhase = 'PAGI', monthlyAlfaAfterAcknowledge = null;
     let attendanceSettings = { photoRequired: false, requirePhotoPulang: false, checkoutMessage: "" };
     let todayAbsenStatus = { masuk: null, pulang: null }; 
     let currentMainAction = 'MASUK'; 
@@ -551,19 +576,94 @@
       });
 
       startClock();
+      checkMonthlyAlfaNotice('PAGI');
       loadAttendanceSettings();
       switchMainTab('absen');
       initPortalGPS();
       loadGlobalAppLogo();
     }
 
-    function logout() { 
+    function checkMonthlyAlfaNotice(phase = 'PAGI', afterAcknowledge = null) {
+      if (!currentUser || String(currentUser.role || '').trim().toLowerCase() !== 'karyawan' || !currentUser.sessionToken) {
+        if (typeof afterAcknowledge === 'function') afterAcknowledge();
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.success || !res.show) {
+            if (typeof afterAcknowledge === 'function') afterAcknowledge();
+            return;
+          }
+          monthlyAlfaCurrentPhase = phase;
+          monthlyAlfaAfterAcknowledge = afterAcknowledge;
+          document.getElementById('monthlyAlfaCount').innerText = String(res.count || 0);
+          document.getElementById('monthlyAlfaMonth').innerText = String(res.month || '');
+          const reasonBox = document.getElementById('monthlyAlfaReasonBox');
+          if (reasonBox) {
+            if (res.reason) {
+              reasonBox.innerHTML = '<strong>Keterangan Sistem:</strong> ' + res.reason;
+              reasonBox.classList.remove('hidden');
+            } else {
+              reasonBox.classList.add('hidden');
+            }
+          }
+          const heading = document.querySelector('#monthlyAlfaModal h3');
+          if (heading) heading.innerText = phase === 'PULANG' ? 'Pengingat Absensi Saat Pulang' : 'Pemberitahuan Absensi Saat Masuk';
+          document.getElementById('monthlyAlfaModal').classList.remove('hidden');
+        })
+        .withFailureHandler(err => {
+          console.warn('Gagal memeriksa notifikasi ALFA bulanan:', err);
+          if (typeof afterAcknowledge === 'function') afterAcknowledge();
+        })
+        .getMonthlyAlfaNotice(currentUser.sessionToken, phase);
+    }
+
+    function acknowledgeMonthlyAlfaNotice() {
+      if (!currentUser || !currentUser.sessionToken) return;
+      const btn = document.getElementById('btnAcknowledgeMonthlyAlfa');
+      const monthKey = document.getElementById('monthlyAlfaMonth').innerText;
+      if (!monthKey) return showAlert('Periode notifikasi tidak ditemukan. Muat ulang aplikasi.', 'danger');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerText = 'OK, Saya Mengerti';
+          if (res && res.success) {
+            document.getElementById('monthlyAlfaModal').classList.add('hidden');
+            const next = monthlyAlfaAfterAcknowledge;
+            monthlyAlfaAfterAcknowledge = null;
+            if (typeof next === 'function') next();
+          } else {
+            showAlert((res && res.message) || 'Konfirmasi notifikasi gagal disimpan.', 'danger');
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerText = 'OK, Saya Mengerti';
+          showAlert('Tidak dapat menyimpan konfirmasi. Periksa koneksi internet.', 'danger');
+        })
+        .acknowledgeMonthlyAlfaNotice(currentUser.sessionToken, monthKey, monthlyAlfaCurrentPhase);
+    }
+
+    function logout(revokeServer = true) {
+      const token = currentUser && currentUser.sessionToken;
       closeLiveCamera();
+
+      // Kirim pencabutan token sebelum currentUser dibersihkan.
+      // Logout lokal tetap berjalan walau jaringan sedang tidak tersedia.
+      if (revokeServer && token && google.script && google.script.run) {
+        google.script.run
+          .withFailureHandler(err => console.warn('Pencabutan sesi server gagal:', err))
+          .logoutUser(token);
+      }
+
       localStorage.removeItem('absensi_session');
       currentUser = null;
-      todayAbsenStatus = { masuk: null, pulang: null }; 
-      if(clockInterval) clearInterval(clockInterval);
-      
+      todayAbsenStatus = { masuk: null, pulang: null };
+      if (clockInterval) clearInterval(clockInterval);
+
+      document.getElementById('monthlyAlfaModal').classList.add('hidden');
       document.getElementById('mainDashboardSection').classList.add('hidden');
       document.getElementById('alertBox').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
@@ -662,16 +762,20 @@
       if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
 
       if (currentMainAction === 'MASUK') {
-        const wajibFoto = attendanceSettings.photoRequired;
-        if (wajibFoto) {
-          openLiveCameraForAbsen('MASUK', 0);
-        } else {
-          prosesSubmitAbsensi('MASUK', 0, '', 0);
-        }
+        checkMonthlyAlfaNotice('PAGI', () => {
+          const wajibFoto = attendanceSettings.photoRequired;
+          if (wajibFoto) {
+            openLiveCameraForAbsen('MASUK', 0);
+          } else {
+            prosesSubmitAbsensi('MASUK', 0, '', 0);
+          }
+        });
       } else if (currentMainAction === 'PULANG') {
-        document.getElementById('modalSalesCashError').classList.add('hidden');
-        document.getElementById('inputSalesCash').value = '';
-        document.getElementById('modalSalesCash').classList.remove('hidden');
+        checkMonthlyAlfaNotice('PULANG', () => {
+          document.getElementById('modalSalesCashError').classList.add('hidden');
+          document.getElementById('inputSalesCash').value = '';
+          document.getElementById('modalSalesCash').classList.remove('hidden');
+        });
       }
     }
 
@@ -842,12 +946,19 @@
         .getAttendancePhoto(absensiId);
     }
 
-    function ubahStatusAlfa(absensiId) {
-      const defaultReason = 'Sistem mendeteksi datang dan pulang terlambat tanpa konfirmasi. Jika sudah melakukan konfirmasi, silakan hubungi Owner.';
-      const reason = prompt('Alasan perubahan status menjadi ALFA:', defaultReason);
+    function ubahStatusAbsensi(absensiId, targetStatus) {
+      const defaultReason = targetStatus === 'ALFA'
+        ? 'Sistem mendeteksi datang dan pulang terlambat tanpa konfirmasi. Jika sudah melakukan konfirmasi, silakan hubungi Owner.'
+        : 'Sudah dikonfirmasi oleh Owner/Admin.';
+      const reason = prompt('Alasan perubahan status menjadi ' + targetStatus + ':', defaultReason);
       if (reason === null) return;
       if (!reason.trim()) return showAlert('Alasan wajib diisi.', 'warning');
-      google.script.run.withSuccessHandler(r => { showAlert(r.message, r.success ? 'success' : 'danger'); if (r.success) loadAdminLogs(); }).overrideAttendanceStatus({ absensiId: absensiId, status: 'ALFA', reason: reason.trim() });
+      google.script.run
+        .withSuccessHandler(r => {
+          showAlert(r.message, r.success ? 'success' : 'danger');
+          if (r.success) loadAdminLogs();
+        })
+        .overrideAttendanceStatus({ absensiId: absensiId, status: targetStatus, reason: reason.trim() });
     }
 
     function simpanCatatanAbsen(absensiId) {
@@ -1130,7 +1241,14 @@
           const reason = l.alasanStatus ? '<div class="text-[9px] text-rose-600 mt-1">Keterangan SISTEM: '+l.alasanStatus+'</div>' : '';
           const note = l.catatan ? '<div class="text-[9px] text-slate-500 mt-1">Catatan: '+l.catatan+'</div>' : '';
           const isOwner = userRoleLower === 'owner';
-          const actions = (isOwner ? '<button type="button" onclick="ubahStatusAlfa(\''+l.absensiId+'\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>' : '') +
+          const canEditStatus = isOwner || userRoleLower === 'admin';
+          const isCurrentlyAlfa = String(l.status).toUpperCase().includes('ALFA');
+          const toggleStatusBtn = canEditStatus
+            ? (isCurrentlyAlfa
+                ? '<button type="button" onclick="ubahStatusAbsensi(\''+l.absensiId+'\', \'HADIR\')" class="text-[9px] text-emerald-600 font-bold mr-2">Ubah ke HADIR</button>'
+                : '<button type="button" onclick="ubahStatusAbsensi(\''+l.absensiId+'\', \'ALFA\')" class="text-[9px] text-rose-600 font-bold mr-2">ALFA</button>')
+            : '';
+          const actions = toggleStatusBtn +
             ((isOwner || userRoleLower==='admin') ? '<button type="button" onclick="simpanCatatanAbsen(\''+l.absensiId+'\')" class="text-[9px] text-brand-600 font-bold mr-2">Catatan</button>' : '') +
             ((isOwner && l.hasPhoto) ? '<button type="button" onclick="viewAttendancePhoto(\''+l.absensiId+'\')" class="text-[9px] text-emerald-600 font-bold">Foto</button>' : '');
           tb.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 align-top"><span class="text-[9px] text-slate-400 block font-semibold">${l.tanggal}</span><span class="font-extrabold text-slate-700">${l.jam}</span></td><td class="p-2 font-bold text-[11px] text-slate-700 leading-tight">${l.namaKaryawan}</td><td class="p-2 font-bold text-[10px] ${typeColor}">${l.tipe}</td><td class="p-2 text-slate-500 font-mono text-[10px]">Rp${l.pendapatanSalesCash||0}</td><td class="p-2 text-center"><span class="inline-block px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${statusColor}">${l.status}</span></td></tr><tr class="border-b border-slate-100"><td colspan="5" class="px-2 pb-2">${reason}${note}<div>${actions}</div></td></tr>`;
