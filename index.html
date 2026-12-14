@@ -703,7 +703,7 @@
       const reason=prompt('Alasan perubahan status menjadi ALFA:',defaultReason);
       if(reason===null) return;
       if(!reason.trim()) return showAlert('Alasan wajib diisi.','warning');
-      google.script.run.withSuccessHandler(r=>{showAlert(r.message,r.success?'success':'danger');if(r.success)loadAdminLogs();}).overrideAttendanceStatus({absensiId:absensiId,status:'ALFA',reason:reason.trim()});
+      google.script.run.withSuccessHandler(r=>{showAlert(r.message,r.success?'success':'danger');if(r.success)loadAdminLogs();}).overrideAttendanceStatus({absensiId:absensiId,status:'ALFA',reason:reason.trim()},currentUser.sessionToken);
     }
 
     function simpanCatatanAbsen(absensiId) {
