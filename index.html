@@ -78,6 +78,7 @@
         <strong id="monthlyAlfaCount" class="text-rose-600 text-lg">0</strong> hari ALFA.
         Mohon perbaiki kedisiplinan absensinya.
       </p>
+      <div id="monthlyAlfaReasonBox" class="hidden mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left"></div>
       <div id="monthlyAlfaMonth" class="hidden"></div>
       <button id="btnAcknowledgeMonthlyAlfa" onclick="acknowledgeMonthlyAlfaNotice()" class="mt-5 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold py-3">
         OK, Saya Mengerti
@@ -597,6 +598,15 @@
           monthlyAlfaAfterAcknowledge = afterAcknowledge;
           document.getElementById('monthlyAlfaCount').innerText = String(res.count || 0);
           document.getElementById('monthlyAlfaMonth').innerText = String(res.month || '');
+          const reasonBox = document.getElementById('monthlyAlfaReasonBox');
+          if (reasonBox) {
+            if (res.reason) {
+              reasonBox.innerHTML = '<strong>Keterangan Sistem:</strong> ' + res.reason;
+              reasonBox.classList.remove('hidden');
+            } else {
+              reasonBox.classList.add('hidden');
+            }
+          }
           const heading = document.querySelector('#monthlyAlfaModal h3');
           if (heading) heading.innerText = phase === 'PULANG' ? 'Pengingat Absensi Saat Pulang' : 'Pemberitahuan Absensi Saat Masuk';
           document.getElementById('monthlyAlfaModal').classList.remove('hidden');
@@ -752,12 +762,14 @@
       if (currentDistance > 500) return showAlert('Batas 500m terlampaui. Anda terlalu jauh dari toko.', 'danger');
 
       if (currentMainAction === 'MASUK') {
-        const wajibFoto = attendanceSettings.photoRequired;
-        if (wajibFoto) {
-          openLiveCameraForAbsen('MASUK', 0);
-        } else {
-          prosesSubmitAbsensi('MASUK', 0, '', 0);
-        }
+        checkMonthlyAlfaNotice('PAGI', () => {
+          const wajibFoto = attendanceSettings.photoRequired;
+          if (wajibFoto) {
+            openLiveCameraForAbsen('MASUK', 0);
+          } else {
+            prosesSubmitAbsensi('MASUK', 0, '', 0);
+          }
+        });
       } else if (currentMainAction === 'PULANG') {
         checkMonthlyAlfaNotice('PULANG', () => {
           document.getElementById('modalSalesCashError').classList.add('hidden');
